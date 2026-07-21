@@ -9,7 +9,7 @@ def is_str_datetime(task_date):
     try:
         datetime.fromisoformat(task_date)
         return True
-    except ValueError:
+    except (ValueError, TypeError):
         return False
 
 def full_to_abre_month(task_date):
@@ -33,23 +33,26 @@ def full_to_abre_month(task_date):
             return task_date
         elif abre in task_date:
             return task_date
-    raise Exception("Month is incorrect: "+str(task_date))
+    raise Exception(f"Month is incorrect: {task_date}")
 
 
 def date_to_datetime(task_date, task_yr):
-    if task_date is None:
-        raise Exception("Error: no task date")
+    if isinstance(task_date, datetime):
+        return task_date
     elif is_str_datetime(task_date):
         return datetime.fromisoformat(task_date)
-    task_date = full_to_abre_month(task_date)
-    task_date_clean = task_date.replace("by ", "").replace("at ", "").replace("am", " am").replace("pm", " pm").replace("MDT","").replace(" MST","").strip()
-    try:
-        task_date_regx = datetime.strptime(task_date_clean, "%b %d %I:%M %p")
-    except ValueError:
-        raise Exception("Your formatting was wrong. task_date:"+str(task_date)+" task_yr:"+str(task_yr))
-    task_date_yr = task_date_regx.replace(year=int(task_yr))
-    task_date_time_zone = task_date_yr.replace(tzinfo=ZoneInfo("America/Denver"))
-    return task_date_time_zone
+    elif ("by" in task_date) or ("at" in task_date):
+        task_date = full_to_abre_month(task_date)
+        task_date_clean = task_date.replace("by ", "").replace("at ", "").replace("am", " am").replace("pm", " pm").replace("MDT","").replace(" MST","").strip()
+        try:
+            task_date_regx = datetime.strptime(task_date_clean, "%b %d %I:%M %p")
+        except ValueError:
+            raise Exception("Your formatting was wrong. task_date:"+str(task_date)+" task_yr:"+str(task_yr))
+        task_date_yr = task_date_regx.replace(year=int(task_yr))
+        task_date_time_zone = task_date_yr.replace(tzinfo=ZoneInfo("America/Denver"))
+        return task_date_time_zone
+    else:
+        raise Exception(f"Error: date is incorrect {task_date}")
 
 
 def extract_month_day_time(new_date):
