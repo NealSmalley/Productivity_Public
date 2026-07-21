@@ -1,4 +1,3 @@
-import sqlite3
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
@@ -6,14 +5,14 @@ from Datetime_helper import get_now
 from Tables.Backend import insert_task_into_tasks
 from Tables.Complete_Table import get_weekly_completed_task_dates, delete_weekly_from_completed_tasks
 from Tables.Daily_Table import change_to_today
-from Tables.Shared_Table_Functions import insert_two
+from Tables.Shared_Table_Functions import insert_two, get_conn
 from Tables.Task_Table import get_weekly_not_completed_task_dates, delete_weekly_from_tasks
-
+from turso_http import execute
+from turso_http import fetch_all
+from turso_http import fetch_one
 
 def create_weekly_table():
-    conn = sqlite3.connect("tasks.db")
-    cur = conn.cursor()
-    cur.execute("""
+    execute("""
         CREATE TABLE IF NOT EXISTS weekly_tasks (
             name TEXT,
             UNIQUE(name)
@@ -22,15 +21,14 @@ def create_weekly_table():
 
 
 def edit_weekly_task_name(task_name, new_task_name):
-    conn = sqlite3.connect("tasks.db")
-    cur = conn.cursor()
-    cur.execute("""
+    execute(
+        """
         UPDATE weekly_tasks
         SET name = ?
         WHERE name = ?
-    """, (new_task_name, task_name))
-    conn.commit()
-    conn.close()
+        """,
+        (new_task_name, task_name),
+    )
 
 def last_week_to_today(date_str):
     dt = datetime.fromisoformat(date_str)
@@ -102,45 +100,31 @@ def restart_weekly_tasks():
 #         return "duplicate"
 
 def delete_weekly_task(name):
-    conn = sqlite3.connect("tasks.db")
-    cur = conn.cursor()
-    cur.execute(
-        "DELETE FROM weekly_tasks WHERE name = ?", (name,)
+    execute(
+        "DELETE FROM weekly_tasks WHERE name = ?",
+        (name,),
     )
-    conn.commit()
-    conn.close()
 
 def delete_weekly_task_table():
-    conn = sqlite3.connect("tasks.db")
-    cur = conn.cursor()
-    cur.execute("DROP TABLE IF EXISTS weekly_tasks")
-    conn.commit()
-    conn.close()
+    execute("DROP TABLE IF EXISTS weekly_tasks")
 
 def get_all_weekly_tasks():
-    conn = sqlite3.connect("tasks.db")
-    cur = conn.cursor()
-    cur.execute("SELECT name FROM weekly_tasks")
-    tasks = [row[0] for row in cur.fetchall()]
-    conn.close()
-    return tasks
+    rows = fetch_all("SELECT name FROM weekly_tasks")
+    return [row["name"] for row in rows]
 
 def get_weekly_task(name):
-    conn = sqlite3.connect("tasks.db")
-    cur = conn.cursor()
-    try:
-        cur.execute(
-            """
-            SELECT *
-            FROM weekly_tasks
-            WHERE name = ?
-            """,
-            (name,)
-        )
-        result = cur.fetchone()
-        print("success task found in weekly table: ", result)
-        return result
-    except:
-        print("not found in weekly table: ", name)
-    finally:
-        conn.close()
+    result = fetch_one(
+        """
+        SELECT *
+        FROM weekly_tasks
+        WHERE name = ?
+        """,
+        (name,),
+    )
+
+    if result is not None:
+        print("success task found in weekly table:", result)
+    else:
+        print("not found in weekly table:", name)
+
+    return result
