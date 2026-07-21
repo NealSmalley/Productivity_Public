@@ -2,6 +2,7 @@ from datetime import datetime
 
 from Tables.Complete_Table import is_completed_task
 from Tables.Micro_Task_Table import find_micro_tasks_for_main_task, is_micro_tasks
+from turso_http import fetch_all
 
 
 def match_found(task, omit_list):
@@ -62,27 +63,31 @@ def display_date(date):
         return date
 
 
-def print_color(color,reset,task,first_task,display_list):
+def print_color(
+    color,
+    reset,
+    task,
+    display_list,
+    micro_task_names,
+    micro_tasks_by_main,
+):
     priority = task[0]
     task_name = task[1]
     date = task[2]
+
     date_formatted = display_date(date)
-    simplified_task = [priority,task_name,date_formatted]
+    simplified_task = [priority, task_name, date_formatted]
 
-    if not is_micro_tasks(task_name):
-        print(f"{color}{simplified_task}{reset}")
-        display_list.append(task)
-        micro_tasks = find_micro_tasks_for_main_task(task_name)
-        if micro_tasks:
-            print_micro_tasks(micro_tasks, display_list)
+    if task_name in micro_task_names:
+        return
 
+    print(f"{color}{simplified_task}{reset}")
+    display_list.append(task)
 
-    # first_task += 1
-    # if task[1][1] == "Projects" and first_task == 1:
-    #     project_name = task[1][0]
-    #     micro_task_list = micro_tasks(project_name)
-    #     new_micro_task_list = match_micro_task(micro_task_list)
-    #     print_micro_tasks(new_micro_task_list, display_list)
+    micro_tasks = micro_tasks_by_main.get(task_name, [])
+
+    if micro_tasks:
+        print_micro_tasks(micro_tasks, display_list)
 
 def match_micro_task(micro_task_list):
     complete_micro_task_list = [
@@ -97,33 +102,90 @@ def match_micro_task(micro_task_list):
             new_micro_task_list.append(task)
     return new_micro_task_list
 
+
 def display(combo_list):
     display_list = []
-    first_task = 0
+
+    all_micro_tasks = fetch_all("""
+        SELECT micro_task_name, main_task_name
+        FROM micro_tasks
+    """)
+
+    micro_task_names = {
+        row["micro_task_name"]
+        for row in all_micro_tasks
+    }
+
+    micro_tasks_by_main = {}
+
+    for row in all_micro_tasks:
+        main_name = row["main_task_name"]
+
+        if main_name not in micro_tasks_by_main:
+            micro_tasks_by_main[main_name] = []
+
+        micro_tasks_by_main[main_name].append(row)
+
+    colors = {
+        "today": "\033[92m",
+        "complete drop tomorrow": "\033[91m",
+        "late": "\033[96m",
+        "sometime today": "\033[96m",
+        "tomorrow": "\033[93m",
+        "2 days": "\033[36m",
+        "3 days": "\033[94m",
+        "future": "\033[34m",
+        "someday maybe": "\033[34m",
+        "daily": "\033[92m",
+    }
+
     for task in combo_list:
-        if task[0] == "today":
-            print_color("\033[92m","\033[0m",task,first_task,display_list)
-        elif task[0] == "complete drop tomorrow":
-            print_color("\033[91m", "\033[0m", task, first_task,display_list)
-        elif task[0] == "daily":
-            # if daily_match(task):
-            #     continue
-            if too_early(task):
-                continue
-            else:
-                print_color("\033[92m", "\033[0m", task, first_task,display_list)
-        elif task[0] == "late":
-            print_color("\033[96m", "\033[0m", task, first_task,display_list)
-        elif task[0] == "sometime today":
-            print_color("\033[96m", "\033[0m", task, first_task,display_list)
-        elif task[0] == "tomorrow":
-            print_color("\033[93m", "\033[0m", task, first_task,display_list)
-        elif task[0] == "2 days":
-            print_color("\033[36m", "\033[0m", task, first_task,display_list)
-        elif task[0] == "3 days":
-            print_color("\033[94m", "\033[0m", task, first_task,display_list)
-        elif task[0] == "future":
-            print_color("\033[34m", "\033[0m", task, first_task,display_list)
-        elif task[0] == "someday maybe":
-            print_color("\033[34m", "\033[0m", task, first_task,display_list)
+        priority = task[0]
+
+        if priority == "daily" and too_early(task):
+            continue
+
+        color = colors.get(priority)
+
+        if color is not None:
+            print_color(
+                color,
+                "\033[0m",
+                task,
+                display_list,
+                micro_task_names,
+                micro_tasks_by_main,
+            )
+
     return display_list
+
+# def display(combo_list):
+#     display_list = []
+#     first_task = 0
+#     for task in combo_list:
+#         if task[0] == "today":
+#             print_color("\033[92m","\033[0m",task,first_task,display_list)
+#         elif task[0] == "complete drop tomorrow":
+#             print_color("\033[91m", "\033[0m", task, first_task,display_list)
+#         elif task[0] == "daily":
+#             # if daily_match(task):
+#             #     continue
+#             if too_early(task):
+#                 continue
+#             else:
+#                 print_color("\033[92m", "\033[0m", task, first_task,display_list)
+#         elif task[0] == "late":
+#             print_color("\033[96m", "\033[0m", task, first_task,display_list)
+#         elif task[0] == "sometime today":
+#             print_color("\033[96m", "\033[0m", task, first_task,display_list)
+#         elif task[0] == "tomorrow":
+#             print_color("\033[93m", "\033[0m", task, first_task,display_list)
+#         elif task[0] == "2 days":
+#             print_color("\033[36m", "\033[0m", task, first_task,display_list)
+#         elif task[0] == "3 days":
+#             print_color("\033[94m", "\033[0m", task, first_task,display_list)
+#         elif task[0] == "future":
+#             print_color("\033[34m", "\033[0m", task, first_task,display_list)
+#         elif task[0] == "someday maybe":
+#             print_color("\033[34m", "\033[0m", task, first_task,display_list)
+#     return display_list
