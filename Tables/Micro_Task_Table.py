@@ -1,27 +1,26 @@
-import sqlite3
 
-from Tables.Shared_Table_Functions import get_task
+from Tables.Shared_Table_Functions import get_task, get_conn
+from turso_http import execute
+from turso_http import fetch_one
+from turso_http import fetch_all
 
 def edit_micro_task_name(task_name, new_task_name):
-    conn = sqlite3.connect("tasks.db")
-    cur = conn.cursor()
-    cur.execute("""
+    execute(
+        """
         UPDATE micro_tasks
         SET micro_task_name = ?
         WHERE micro_task_name = ?
-    """, (new_task_name, task_name))
-    conn.commit()
-    conn.close()
+        """,
+        (new_task_name, task_name),
+    )
 
 def insert_micro_task_table(task):
-    conn = sqlite3.connect("tasks.db")
     try:
         micro_name, main_name, micro_date, micro_yr = task
     except ValueError:
         raise Exception("Wrong number of inputs")
 
-    cur = conn.cursor()
-    cur.execute(
+    execute(
         """
         INSERT OR IGNORE INTO micro_tasks (
             micro_task_name,
@@ -31,92 +30,79 @@ def insert_micro_task_table(task):
         )
         VALUES (?, ?, ?, ?)
         """,
-        (micro_name, main_name, micro_date, micro_yr)
+        (micro_name, main_name, micro_date, micro_yr),
     )
-    conn.commit()
 
 def show_micro_task_table():
-    conn = sqlite3.connect("tasks.db")
-    cur = conn.cursor()
-    cur.execute("SELECT * FROM micro_tasks")
-    rows = cur.fetchall()
+    rows = fetch_all("SELECT * FROM micro_tasks")
+
     print("micro table:")
     for row in rows:
         print(row)
-    conn.close()
+
 
 def get_micro_task(micro_task_name):
-    conn = sqlite3.connect("tasks.db")
-    cur = conn.cursor()
     try:
-        cur.execute(
+        result = fetch_one(
             """
             SELECT *
             FROM micro_tasks
             WHERE micro_task_name = ?
             """,
-            (micro_task_name,)
+            (micro_task_name,),
         )
-        print("success: micro task found: ", micro_task_name)
-        return cur.fetchone()
-    except:
-        print("no micro task found: ", micro_task_name)
-    finally:
-        conn.close()
+
+        if result is not None:
+            print("success: micro task found:", micro_task_name)
+        else:
+            print("no micro task found:", micro_task_name)
+
+        return result
+
+    except Exception:
+        print("no micro task found:", micro_task_name)
+        return None
 
 
 def find_micro_tasks_for_main_task(main_name):
-    conn = sqlite3.connect("tasks.db")
-    cur = conn.cursor()
-    cur.execute(
+    return fetch_all(
         "SELECT * FROM micro_tasks WHERE main_task_name = ?",
-        (main_name,)
+        (main_name,),
     )
-    result = cur.fetchall()
-    conn.close()
-    return result
 
 def is_micro_tasks(task_name):
-    conn = sqlite3.connect("tasks.db")
-    cur = conn.cursor()
-    cur.execute("SELECT 1 FROM micro_tasks WHERE micro_task_name = ?", (task_name,))
-    result = cur.fetchone()
-    conn.close()
+    result = fetch_one(
+        "SELECT 1 FROM micro_tasks WHERE micro_task_name = ?",
+        (task_name,),
+    )
     return result is not None
 
 def delete_micro_task(task_name):
     script = """
-            SELECT *
-            FROM micro_tasks
-            WHERE micro_task_name = ?
-            """
+        SELECT *
+        FROM micro_tasks
+        WHERE micro_task_name = ?
+    """
+
     if get_task(task_name, script):
-    #if get_micro_task(task_name):
-        conn = sqlite3.connect("tasks.db")
-        cur = conn.cursor()
-        try:
-            cur.execute(
-                "DELETE FROM micro_tasks WHERE micro_task_name = ?", (task_name,)
-            )
-            conn.commit()
-        finally:
-            conn.close()
-        if cur.rowcount == 0:
-            print("success: micro task deleted: ", task_name)
+        result = execute(
+            "DELETE FROM micro_tasks WHERE micro_task_name = ?",
+            (task_name,),
+        )
+
+        if result["affected_row_count"] == 1:
+            print("success: micro task deleted:", task_name)
         else:
-            print("Error: micro task not deleted: ", task_name)
+            print("Error: micro task not deleted:", task_name)
     else:
-        print("no micro task found: ", task_name)
+        print("no micro task found:", task_name)
 
 def edit_micro_task_date(task_name, new_due):
-    conn = sqlite3.connect("tasks.db")
-    cur = conn.cursor()
-
-    cur.execute("""
+    execute(
+        """
         UPDATE micro_tasks
         SET micro_task_date = ?
         WHERE micro_task_name = ?
-    """, (new_due, task_name))
-
-    conn.commit()
-    conn.close()
+        """,
+        (new_due, task_name),
+    )
