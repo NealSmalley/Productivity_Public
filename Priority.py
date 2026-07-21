@@ -2,27 +2,34 @@ from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 import re
 
-from Datetime_helper import date_to_datetime, get_now
+from Datetime_helper import date_to_datetime, get_now, is_str_datetime
 from Tables.Cur_Date_Table import get_cur_year
 from Tables.Event_Table import get_all_events, thirty_min_away
 from Tables.Importance_Table import get_important_task
-from Tables.School_Table import find_school_task, get_school_task
+from Tables.School_Table import find_school_task, get_school_task, get_all_school_tasks
 from Tables.Shared_Table_Functions import get_task
+from turso_http import fetch_all
 
 
-def tasks_with_priorities(task_list):
-    default_yr = get_cur_year()
-    tasks_with_priorities_list = []
-    for task in task_list:
-        date = task[1]
-        if date == None:
-            priority = "inf"
-            task.insert(0, priority)
-            continue
-        else:
-            priority = priority_labeler(task, date, default_yr)
-            tasks_with_priorities_list.append([priority] + task)
-    return tasks_with_priorities_list
+# def tasks_with_priorities(task_list):
+#     print("tasks_with_priorities")
+#     default_yr = get_cur_year()
+#     tasks_with_priorities_list = []
+#     print("task_list for loop")
+#     for task in task_list:
+#         date = task[1]
+#         if date == None:
+#             priority = "inf"
+#             task.insert(0, priority)
+#             continue
+#         elif is_str_datetime(date):
+#             print("priority_labeler")
+#             priority = priority_labeler(task, date, default_yr)
+#             tasks_with_priorities_list.append([priority] + task)
+#         else:
+#
+#             raise Exception(f"invalid date: {task}")
+#     return tasks_with_priorities_list
 
 
 #def priority_by_importance():
@@ -33,43 +40,59 @@ def is_urgent(priority):
     else:
         return False
 
-def is_important(name):
-    task = get_important_task(name)
-    if task is not None:
-        task_importance = task[1]
-        if task_importance.isdigit():
-            importance = int(task_importance)
-            if importance > 5:
-                return True
-            else:
-                return False
-        else:
-            raise Exception("Error: importance is not a number "+str(task))
-    else:
-        raise Exception("Error: task is non "+str(task))
+def is_important(name, importance_by_name):
+    task_importance = importance_by_name.get(name)
 
-def get_priority(task):
-    #print("task: ", str(task))
-    if is_urgent(task[0]) and is_important(task[1]):
+    if task_importance is None:
+        raise Exception(
+            f"Error: no importance value found for {name}"
+        )
+
+
+    if not str(task_importance).isdigit():
+        raise Exception(
+            f"Error: importance is not a number: {task_importance}"
+        )
+
+    return int(task_importance) > 5
+
+def get_priority(task, importance_by_name):
+    priority_label = task[0]
+    task_name = task[1]
+
+    urgent = is_urgent(priority_label)
+    important = is_important(task_name, importance_by_name)
+
+    if urgent and important:
         return 0
-    elif is_important(task[1]):
+    elif important:
         return 1
-    elif is_urgent(task[0]):
+    elif urgent:
         return 2
     else:
         return 3
 
+def get_all_importance_tasks():
+    script = """
+        SELECT name, importance
+        FROM importance_tasks
+    """
+    return fetch_all(script)
 
+def get_all_importance_by_name():
+    rows = get_all_importance_tasks()
+
+    return {
+        row["name"]: row["importance"]
+        for row in rows
+    }
 
 def priority_by_date_sort(priority_tasks):
-    default_yr = get_cur_year()
-    # priority_tasks.sort(
-    #     key=lambda task: date_to_datetime(task[2], default_yr),
-    #     reverse=True
-    # )
+
+    importance_by_name = get_all_importance_by_name()
 
     priority_tasks.sort(
-        key=lambda task: get_priority(task),
+        key=lambda task: get_priority(task, importance_by_name),
         reverse=True
     )
     #for task in priority_tasks:
@@ -104,43 +127,99 @@ def normalize_points(points, task_list):
     normalized_pts = points/total_score
     return normalized_pts
 
-def priority_labeler(task, date, default_yr):
+def get_school_tasks_by_name():
+    rows = get_all_school_tasks()
+
+    return {
+        row[0]: row
+        for row in rows
+    }
+
+def tasks_with_priorities(task_list):
+    default_yr = get_cur_year()
+    school_tasks_by_name = get_school_tasks_by_name()
+    now = get_now()
+
+    tasks_with_priorities_list = []
+
+    for task in task_list:
+        date = task[1]
+
+        if date is None:
+            tasks_with_priorities_list.append(["inf"] + task)
+
+        elif is_str_datetime(date):
+            priority = priority_labeler(
+                task,
+                date,
+                default_yr,
+                school_tasks_by_name,
+                now,
+            )
+
+            tasks_with_priorities_list.append([priority] + task)
+
+        else:
+            raise Exception(f"Invalid date: {task}")
+
+    return tasks_with_priorities_list
+
+def priority_labeler(
+    task,
+    date,
+    default_yr,
+    school_tasks_by_name,
+    now,
+):
     task_datetime = date_to_datetime(date, default_yr)
     task_date = task_datetime.date()
     task_name = task[0]
-    now = get_now()
     now_date = now.date()
+
     diff = (task_date - now_date).days
+
     if diff == 0:
         return "today"
-    elif (diff < 0) and find_school_task(task_name):
-        school_task = get_task(task_name, "SELECT * FROM school_tasks WHERE name = ?")
-        #school_task = get_school_task(task_name)
-        tomorrow = (now + timedelta(days=1)).date()
-        print("task_date: "+str(task_date))
-        print("tomorrow: "+str(tomorrow))
-        diff_tomorrow = (task_date - tomorrow).days
-        diff_today = (task_date - now_date).days
-        late_cost_tomorrow = late_weight_calculator(school_task, diff_tomorrow)
-        late_cost_today = late_weight_calculator(school_task, diff_today)
-        if (late_cost_tomorrow == 0) and (late_cost_today > 0):
-            return "complete drop tomorrow"
-        elif (late_cost_today == 0):
-            return "past"
-        else:
+
+    if diff < 0:
+        school_task = school_tasks_by_name.get(task_name)
+
+        if school_task is None:
             return "late"
-    elif (diff < 0):
+
+        tomorrow = now_date + timedelta(days=1)
+
+        diff_today = diff
+        diff_tomorrow = (task_date - tomorrow).days
+
+        late_cost_today = late_weight_calculator(
+            school_task,
+            diff_today,
+        )
+
+        late_cost_tomorrow = late_weight_calculator(
+            school_task,
+            diff_tomorrow,
+        )
+
+        if late_cost_tomorrow == 0 and late_cost_today > 0:
+            return "complete drop tomorrow"
+
+        if late_cost_today == 0:
+            return "past"
+
         return "late"
-    elif (diff == 1):
+
+    if diff == 1:
         return "tomorrow"
-    elif (diff == 2):
+
+    if diff == 2:
         return "2 days"
-    elif (diff == 3):
+
+    if diff == 3:
         return "3 days"
-    elif (diff > 3):
-        return "future"
-    else:
-        raise Exception("Error: different is wrong: "+str(diff)+" task_date: "+str(task_date))
+
+    return "future"
 
 
 
@@ -190,48 +269,50 @@ def late_points_calculator(task, difference):
         return points
 
 def late_weight_calculator(task, difference):
-        print("specific task: "+str(task))
-        assign_type = task[2]
-        class_type = task[4]
-        if class_type.upper() == "CS312":
-            if assign_type == "Homework Assignments":
-                return 0
-            elif assign_type == "Projects":
-                if -3 <= difference < 0:
-                    return 85
-                elif difference < -3:
+        if len(task) == 5:
+            assign_type = task["assignment_type"]
+            class_type = task["class_type"]
+            if class_type.upper() == "CS312":
+                if assign_type == "Homework Assignments":
+                    return 0
+                elif assign_type == "Projects":
+                    if -3 <= difference < 0:
+                        return 85
+                    elif difference < -3:
+                        return 0
+                else:
+                    return 0
+            elif class_type.upper() == "CS324":
+                if (assign_type == "Reading Quizzes") | (assign_type == "Exams") | (assign_type == "Extra Credit"):
+                    return 0
+                else:  # hw and labs
+                    if -2 <= difference < 0:
+                        return .9
+                    elif -4 < difference < -2:
+                        return .8
+                    else:
+                        return .7
+            elif class_type.upper() == "CS404":
+                if (assign_type == "Reading Summaries") | (assign_type == "Analyses"):
+                    if 0 > difference >= -6:
+                        return difference * -.1
+                    elif difference < -6:
+                        return .6
+                    else:
+                        raise Exception("Error: difference shouldn't be greater or equal to 0")
+                else:
                     return 0
             else:
-                return 0
-        elif class_type.upper() == "CS324":
-            if (assign_type == "Reading Quizzes") | (assign_type == "Exams") | (assign_type == "Extra Credit"):
-                return 0
-            else:  # hw and labs
-                if -2 <= difference < 0:
-                    return .9
-                elif -4 < difference < -2:
-                    return .8
+                classes = [
+                    "cs312", "phil211", "cs404", "hist205", "swell102"
+                ]
+                for each_class in classes:
+                    if each_class.lower() == class_type.lower():
+                        return 1
                 else:
-                    return .7
-        elif class_type.upper() == "CS404":
-            if (assign_type == "Reading Summaries") | (assign_type == "Analyses"):
-                if 0 > difference >= -6:
-                    return difference * -.1
-                elif difference < -6:
-                    return .6
-                else:
-                    raise Exception("Error: difference shouldn't be greater or equal to 0")
-            else:
-                return 0
+                    raise Exception("class_type not found. class_type:", class_type)
         else:
-            classes = [
-                "cs312", "phil211", "cs404", "hist205", "swell102"
-            ]
-            for each_class in classes:
-                if each_class.lower() == class_type.lower():
-                    return 1
-            else:
-                raise Exception("class_type not found. class_type:", class_type)
+            raise Exception(f"task length is wrong {task}")
 
 
 
