@@ -1,4 +1,3 @@
-import sqlite3
 
 from Cmds.Complete_cmds import complete_individual_task
 from Cmds.Delete_cmds import delete_task
@@ -10,17 +9,14 @@ from Tables.Monthly_Table import get_monthly_task, delete_monthly_task
 from Tables.Once_Table import get_once_task, delete_once_task
 from Tables.Repeating_Table import get_rep_task, delete_repeating_task
 from Tables.School_Table import insert_school_table, delete_school_task
+from Tables.Shared_Table_Functions import get_conn
 from Tables.Task_Table import get_task_from_task_table, delete_task_from_task_table
 from Tables.Weekly_Table import get_weekly_task, delete_weekly_task
-
+from turso_http import execute
 
 
 def test_drop_food_table():
-    conn = sqlite3.connect("tasks.db")
-    cur = conn.cursor()
-    cur.execute("DROP TABLE IF EXISTS food_tasks")
-    conn.commit()
-    conn.close()
+    execute("DROP TABLE IF EXISTS food_tasks")
 
 
 def test_delete_task_func_for_task_table():
