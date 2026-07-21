@@ -1,28 +1,25 @@
-import sqlite3
 
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from Tables.Cur_Date_Table import delete_cur_date
 from Tables.Last_Week_Date_Table import delete_last_week
-from Tables.Shared_Table_Functions import get_date, insert_one
-
+from Tables.Shared_Table_Functions import get_date, insert_one, get_conn
+from turso_http import fetch_all
 
 def print_list(list):
     for item in list:
         print(item)
 
 def table_matching():
-    conn = sqlite3.connect("tasks.db")
-    cur = conn.cursor()
-    cur.execute("""
-        SELECT t.name, ct.name
+    rows = fetch_all("""
+        SELECT t.name, ct.name AS completed_name
         FROM tasks t
         LEFT JOIN completed_tasks ct
-        ON ct.name = t.name
+            ON ct.name = t.name
     """)
 
-    for row in cur.fetchall():
+    for row in rows:
         print(row)
 
 
