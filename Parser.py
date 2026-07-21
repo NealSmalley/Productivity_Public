@@ -2,15 +2,21 @@ from Parser_canvas import assign_types_canvas, names_canvas, due_canvas, score_c
 from Parser_learningsuite import types_learningsuite, names_learningsuite, score_learningsuite, due_learningsuite, line_getter
 from Tables.Complete_Table import get_task_from_completed_tasks
 from Tables.Cur_Date_Table import get_cur_year
+from Tables.Importance_Table import insert_importance
+from Tables.Location_Table import add_location, insert_location
 from Tables.Once_Table import insert_once_task, insert_school_assignment_into_once_task
 from Tables.School_Table import create_school_table, insert_school_table
 from Datetime_helper import date_to_datetime, date_to_datetime_each
-import sqlite3
 
-from Tables.Task_Table import insert_task_table, insert_school_assignment_into_task_table
+from Tables.Task_Table import insert_task_table, insert_school_assignment_into_task_table, get_task_from_task_table, \
+    get_task_from_task_table_no_error
 import re
 
+from turso_http import make_execute_request, execute_pipeline, fetch_all
+
+
 def all_detail_lists_canvas(lines, class_name):
+    print("all_detail_lists_canvas")
     all_assignments = []
     i = 0
     while i < len(lines):
@@ -26,6 +32,7 @@ def all_detail_lists_canvas(lines, class_name):
     return all_assignments
 
 def check_for_score(lines, i):
+    print("check_for_score")
     if "/" in lines[i + 3]:
         score = get_score_num(lines[i + 3])
         i += 4
@@ -40,6 +47,7 @@ def check_for_score(lines, i):
         raise Exception("Can't find score")
 
 def check_if_due_date_exists(lines, class_name, i):
+    print("check_if_due_date_exists")
     classes_last_day = {
         "cs312": "Apr 15 by 11:59pm",
         "phil211": "Apr 15 by 11:59pm",
@@ -70,6 +78,7 @@ def match_due_date(due_date_line):
         raise Exception("due date match not found. due_date_line: "+str(due_date_line))
 
 def canvas_or_learningsuite(lines, file, class_name):
+    print("canvas_or_learningsuite")
     if "canvas" in file.lower():
         return all_detail_lists_canvas(lines, class_name)
     elif "learningsuite" in file.lower():
@@ -118,6 +127,7 @@ def add_dates(all_assign_no_dates, lines, class_name):
     return all_assign_no_dates
 
 def all_detail_lists_learning_suite(lines, file, class_name):
+    print("all_detail_lists_learning_suite")
     if is_what_if_pg(file, class_name):
         all_assign_no_dates = create_all_assign_no_dates(lines, class_name)
         assign_pg_file = change_to_assignment_pg(file, class_name)
@@ -239,6 +249,7 @@ def get_all_task_weights(class_task_weights):
     return all_task_weights
 
 def school_task_parsers():
+    print("School Task Parser")
     default_yr = get_cur_year()
     class_input_files = {
         "cs312": "Examples/cs312/cs312_canvas_apr14.txt",
@@ -258,21 +269,155 @@ def school_task_parsers():
     }
 
     for class_name in class_input_files:
+        print("School Task Parser: "+class_name)
         text_file = class_input_files[class_name]
         lines = line_getter(text_file)
         all_assign_list = canvas_or_learningsuite(lines, text_file, class_name)
-        add_all_assign_to_tables(all_assign_list)
+        print("parser finished")
+        print("starting database insert")
+        add_all_assign_to_tables(all_assign_list, class_name)
+        print("Database inserts finished")
 
 
-def add_all_assign_to_tables(all_assign_list):
+
+def insert_assignment_related_tables(task_name, task_datetime):
+    requests_list = [
+        make_execute_request(
+            """
+            INSERT OR IGNORE INTO tasks (name, due)
+            VALUES (?, ?)
+            """,
+            [task_name, task_datetime.isoformat()],
+        ),
+        make_execute_request(
+            """
+            INSERT OR IGNORE INTO once_tasks (name)
+            VALUES (?)
+            """,
+            [task_name],
+        ),
+        make_execute_request(
+            """
+            INSERT OR IGNORE INTO importance_tasks
+            (name, importance)
+            VALUES (?, ?)
+            """,
+            [task_name, "9"],
+        ),
+        make_execute_request(
+            """
+            INSERT OR IGNORE INTO task_locations
+            (name, location)
+            VALUES (?, ?)
+            """,
+            [task_name, "computer"],
+        ),
+    ]
+
+    execute_pipeline(requests_list)
+
+def add_all_assign_to_tables(all_assign_list, class_name):
+    class_yrs = {
+        "cs312": "2026",
+        "phil211": "2026",
+        "cs404": "2026",
+        "hist205": "2026",
+        "swell102": "2026",
+    }
+
+    class_year = class_yrs[class_name]
+
+    # One database request for all completed task names.
+    completed_rows = fetch_all(
+        "SELECT name FROM completed_tasks"
+    )
+    completed_names = {
+        row["name"]
+        for row in completed_rows
+    }
+
+    # One database request for all existing task names.
+    task_rows = fetch_all(
+        "SELECT name FROM tasks"
+    )
+    existing_names = {
+        row["name"]
+        for row in task_rows
+    }
+
+    pipeline_requests = []
+
     for school_task in all_assign_list:
-        insert_school_table(school_task)
-        task_name = school_task[0]
+        original_name = school_task[0]
         task_date = school_task[1]
-        task = [task_name, task_date]
-        if not get_task_from_completed_tasks(task_name):
-            insert_school_assignment_into_task_table(task)
-            insert_school_assignment_into_once_task(task_name)
+
+        # Add the school_tasks insert to the pipeline.
+        pipeline_requests.append(
+            make_execute_request(
+                """
+                INSERT OR IGNORE INTO school_tasks
+                    (name, due, assignment_type, score, class_type)
+                VALUES (?, ?, ?, ?, ?)
+                """,
+                school_task,
+            )
+        )
+
+        # Do not add a completed task back into active tables.
+        if original_name in completed_names:
+            continue
+
+        task_name = original_name
+
+        if task_name in existing_names:
+            task_name = f"{task_name} {class_name}"
+
+        task_datetime = date_to_datetime(
+            task_date,
+            class_year
+        )
+
+        pipeline_requests.extend([
+            make_execute_request(
+                """
+                INSERT OR IGNORE INTO tasks (name, due)
+                VALUES (?, ?)
+                """,
+                [
+                    task_name,
+                    task_datetime.isoformat(),
+                ],
+            ),
+            make_execute_request(
+                """
+                INSERT OR IGNORE INTO once_tasks (name)
+                VALUES (?)
+                """,
+                [task_name],
+            ),
+            make_execute_request(
+                """
+                INSERT OR IGNORE INTO importance_tasks
+                    (name, importance)
+                VALUES (?, ?)
+                """,
+                [task_name, "9"],
+            ),
+            make_execute_request(
+                """
+                INSERT OR IGNORE INTO task_locations
+                    (name, location)
+                VALUES (?, ?)
+                """,
+                [task_name, "computer"],
+            ),
+        ])
+
+        # Prevent another imported assignment from using the same name.
+        existing_names.add(task_name)
+
+    if pipeline_requests:
+        execute_pipeline(pipeline_requests)
 
 def all_class_names(lines, class_names, class_name):
     i = 0
