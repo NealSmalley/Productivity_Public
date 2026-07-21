@@ -1,28 +1,23 @@
-import sqlite3
 
 from Datetime_helper import is_str_datetime
-from Tables.Shared_Table_Functions import insert_one
+from Tables.Shared_Table_Functions import insert_one, get_conn
 from datetime import datetime
-
+from turso_http import execute
+from turso_http import fetch_one
 
 def create_last_week_table():
-    conn = sqlite3.connect("tasks.db")
-    cur = conn.cursor()
-    cur.execute("""
-            CREATE TABLE IF NOT EXISTS last_week (
-                date TEXT
-            )
-        """)
+    execute("""
+        CREATE TABLE IF NOT EXISTS last_week (
+            date TEXT
+        )
+    """)
 
 def get_last_week():
-    conn = sqlite3.connect("tasks.db")
-    cur = conn.cursor()
-    cur.execute("SELECT date FROM last_week LIMIT 1")
-    row = cur.fetchone()
-    conn.close()
+    row = fetch_one("SELECT date FROM last_week LIMIT 1")
 
     if row:
-        return row[0]  # the date string
+        return row["date"]
+
     return None
 
 def get_last_week_day_saved():
@@ -44,10 +39,4 @@ def insert_last_week(now):
     insert_one(now, script)
 
 def delete_last_week():
-    conn = sqlite3.connect("tasks.db")
-    cur = conn.cursor()
-    cur.execute(
-        "DELETE FROM last_week"
-    )
-    conn.commit()
-    conn.close()
+    execute("DELETE FROM last_week")
