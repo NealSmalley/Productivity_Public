@@ -1,6 +1,5 @@
-import sqlite3
-
-from Tables.Shared_Table_Functions import get_task
+from turso_http import execute
+from Tables.Shared_Table_Functions import get_task, get_conn
 
 
 def get_rep_task(name):
@@ -13,20 +12,17 @@ def get_rep_task(name):
 
 
 def edit_repeating_task_name(task_name, new_task_name):
-    conn = sqlite3.connect("tasks.db")
-    cur = conn.cursor()
-    cur.execute("""
+    execute(
+        """
         UPDATE repeating_tasks
         SET name = ?
         WHERE name = ?
-    """, (new_task_name, task_name))
-    conn.commit()
-    conn.close()
+        """,
+        (new_task_name, task_name),
+    )
 
 def create_repeating_table():
-    conn = sqlite3.connect("tasks.db")
-    cur = conn.cursor()
-    cur.execute("""
+    execute("""
         CREATE TABLE IF NOT EXISTS repeating_tasks (
             name TEXT,
             UNIQUE(name)
@@ -50,22 +46,17 @@ def create_repeating_table():
 #         return "duplicate"
 
 def delete_repeating_task(name):
-    conn = sqlite3.connect("tasks.db")
-    cur = conn.cursor()
     try:
-        cur.execute(
-            "DELETE FROM repeating_tasks WHERE name = ?", (name.strip(),)
+        execute(
+            "DELETE FROM repeating_tasks WHERE name = ?",
+            (name.strip(),)
         )
-        conn.commit()
-        print("tasks successfully deleted from repeating table")
-    except:
+
+        print("Tasks successfully deleted from repeating table")
+
+    except Exception as error:
         print("Error: task not deleted from repeating table")
-    finally:
-        conn.close()
+        print(error)
 
 def delete_repeating_task_table():
-    conn = sqlite3.connect("tasks.db")
-    cur = conn.cursor()
-    cur.execute("DROP TABLE IF EXISTS repeating_tasks")
-    conn.commit()
-    conn.close()
+    execute("DROP TABLE IF EXISTS repeating_tasks")
