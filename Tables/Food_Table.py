@@ -1,8 +1,7 @@
-import sqlite3
 
 from Datetime_helper import date_to_datetime
-from Tables.Shared_Table_Functions import create_table, insert_two, get_task, show_table
-
+from Tables.Shared_Table_Functions import create_table, insert_two, get_task, show_table, get_conn
+from turso_http import execute
 
 def create_food_table():
         table = """
@@ -16,45 +15,39 @@ def create_food_table():
 
 def insert_food(name, date, year):
     due = date_to_datetime(date, year)
-    conn = sqlite3.connect("tasks.db")
-    cur = conn.cursor()
-    try:
-        cur.execute(
-            """
-            INSERT OR IGNORE INTO food_tasks (
-                name, due
-            )
-            VALUES (?, ?)
-            """,
-            (name, due)
+
+    result = execute(
+        """
+        INSERT OR IGNORE INTO food_tasks (
+            name, due
         )
-        conn.commit()
-        if cur.rowcount == 0:
-            return "duplicate"
-        return "successfully inserted to food table"
-    finally:
-        conn.close()
+        VALUES (?, ?)
+        """,
+        (name, due),
+    )
+
+    if result["affected_row_count"] == 0:
+        return "duplicate"
+
+    return "successfully inserted to food table"
 
 def delete_food_task(name):
     script = "SELECT * FROM food_tasks WHERE name = ?"
+
     if get_task(name, script):
-        conn = sqlite3.connect("tasks.db")
         try:
-            cur = conn.cursor()
-            cur.execute("""
+            execute(
+                """
                 DELETE FROM food_tasks
                 WHERE name = ?
-            """, (name.strip(),)
+                """,
+                (name.strip(),),
             )
-            conn.commit()
             print("successfully deleted food task", name)
-        except:
-            conn.rollback()
+        except Exception:
             print("Error: didn't delete food task", name)
-        finally:
-            conn.close()
     else:
-        print("not in food tasks: ", name)
+        print("not in food tasks:", name)
 
 def show_food_table():
     show_table("food_tasks")
