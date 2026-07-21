@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
-import sqlite3
+from turso_http import fetch_all
 
 from Datetime_helper import get_now
 from Tables.Shared_Table_Functions import insert_two
@@ -21,13 +21,15 @@ def add_daily_to_completed(all_daily_tasks):
 
 
 def insert_task_into_tasks(task):
+    name = task[0]
+    due = task[1]
     script = """
                 INSERT OR IGNORE INTO tasks (
                     name, due
                 )
                 VALUES (?, ?)
             """
-    insert_two(task, script)
+    insert_two(name, due, script)
 
 
 
@@ -35,20 +37,15 @@ def insert_task_into_tasks(task):
 
 
 def get_non_matching_tasks():
-    conn = sqlite3.connect("tasks.db")
-    cur = conn.cursor()
-
-    cur.execute("""
-        SELECT t.*
-        FROM tasks t
-        WHERE NOT EXISTS (
-            SELECT 1 FROM completed_tasks ct
-            WHERE LOWER(TRIM(ct.name)) = LOWER(TRIM(t.name))
-        )
-    """)
-
-    rows = cur.fetchall()
-    conn.close()
+    rows = fetch_all("""
+            SELECT t.*
+            FROM tasks t
+            WHERE NOT EXISTS (
+                SELECT 1
+                FROM completed_tasks ct
+                WHERE LOWER(TRIM(ct.name)) = LOWER(TRIM(t.name))
+            )
+        """)
     return rows
 
 
