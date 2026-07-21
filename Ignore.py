@@ -267,4 +267,8 @@ def ignored_tasks():
 
 def not_completed_tasks():
     not_completed_rows = get_non_matching_tasks()
-    return [list(row) for row in not_completed_rows]
+    resulting_list = [
+        [row["name"], row["due"]]
+        for row in not_completed_rows
+    ]
+    return resulting_list
