@@ -1,4 +1,3 @@
-import sqlite3
 import pytest
 
 from Cmds.Complete_cmds import complete_individual_task, input_complete_task
@@ -7,12 +6,15 @@ from Cmds.New_task_cmds import inserting_new_task, input_new_task
 from Custom_todoist import create_cur_date_table, get_now, new_day_checker, daily_restart, weekly_restart
 from zoneinfo import ZoneInfo
 from datetime import datetime, timedelta
+import os
+
 
 from unittest.mock import patch, call
 
 from Datetime_helper import get_yesterday
 from Debug import reset_yesterday_date, reset_last_week_date
 from Tables.Complete_Table import get_task_from_completed_tasks
+from Tables.Cur_Date_Table import show_cur_date
 from Tables.Daily_Table import restart_daily_tasks, get_daily_task
 from Tables.Importance_Table import edit_importance_task
 from Tables.Last_Week_Date_Table import get_last_week, get_last_week_day_saved, delete_last_week
@@ -21,11 +23,12 @@ from Tables.Monthly_Table import restart_monthly_tasks, get_monthly_task
 from Tables.Once_Table import get_once_task
 from Tables.Repeating_Table import get_rep_task
 from Tables.School_Table import drop_school_table, insert_school_table
-from Tables.Shared_Table_Functions import get_date, get_last_day_saved, show_table, insert_one
+from Tables.Shared_Table_Functions import get_date, get_last_day_saved, show_table, insert_one, get_conn
 from Tables.Task_Table import get_task_from_task_table
 from Tables.Weekly_Table import restart_weekly_tasks, get_weekly_task
 from Tests.test_New_Task import test_inserting_task_into_task_table
-
+from turso_http import fetch_one
+from turso_http import fetch_all
 
 
 
@@ -33,22 +36,15 @@ def test_create_cur_date_table():
     # Create the table
     create_cur_date_table()
 
-    conn = sqlite3.connect("tasks.db")
-    cur = conn.cursor()
-
-    cur.execute("""
+    result = fetch_one("""
         SELECT name
         FROM sqlite_master
-        WHERE type='table'
-          AND name='cur_date'
+        WHERE type = 'table'
+          AND name = 'cur_date'
     """)
 
-    result = cur.fetchone()
-
-    conn.close()
-
     assert result is not None
-    assert result[0] == "cur_date"
+    assert result["name"] == "cur_date"
 
 def test_get_now():
     now = get_now()
@@ -58,17 +54,21 @@ def test_get_now():
 
 def test_all_daily_tasks_reset():
     restart_daily_tasks()
-    conn = sqlite3.connect("tasks.db")
-    cur = conn.cursor()
-    cur.execute("""
+
+    missing = fetch_all("""
         SELECT d.name
         FROM daily_tasks d
         LEFT JOIN tasks t
             ON d.name = t.name
         WHERE t.name IS NULL
     """)
-    missing = cur.fetchall()
-    assert missing == [], f"In daily tasks but not tasks: {[row[0] for row in missing]}"
+
+    assert missing == [], (
+        f"In daily tasks but not tasks: "
+        f"{[row['name'] for row in missing]}"
+    )
+
+
 def test_last_day_saved_was_reset():
     reset_yesterday_date()
     last_day = get_last_day_saved()
@@ -86,17 +86,20 @@ def test_run_restart_weekly_tasks():
 
 def test_all_weekly_tasks_reset():
     restart_weekly_tasks()
-    conn = sqlite3.connect("tasks.db")
-    cur = conn.cursor()
-    cur.execute("""
-            SELECT d.name
-            FROM weekly_tasks d
-            LEFT JOIN tasks t
-                ON d.name = t.name
-            WHERE t.name IS NULL
-        """)
-    missing = cur.fetchall()
-    assert missing == [], f"In weekly tasks but not tasks: {[row[0] for row in missing]}"
+
+    missing = fetch_all("""
+        SELECT d.name
+        FROM weekly_tasks d
+        LEFT JOIN tasks t
+            ON d.name = t.name
+        WHERE t.name IS NULL
+    """)
+
+    assert missing == [], (
+        f"In weekly tasks but not tasks: "
+        f"{[row['name'] for row in missing]}"
+    )
+
 
 def test_last_week_saved_was_reset():
     reset_last_week_date()
@@ -129,18 +132,19 @@ def test_reset_to_last_saturday():
 
 def test_restart_monthly_tasks():
     restart_monthly_tasks()
-    conn = sqlite3.connect("tasks.db")
-    cur = conn.cursor()
-    cur.execute("""
-            SELECT d.name
-            FROM monthly_tasks d
-            LEFT JOIN tasks t
-                ON d.name = t.name
-            WHERE t.name IS NULL
-        """)
-    missing = cur.fetchall()
-    assert missing == [], f"In monthly tasks but not tasks: {[row[0] for row in missing]}"
 
+    missing = fetch_all("""
+        SELECT d.name
+        FROM monthly_tasks d
+        LEFT JOIN tasks t
+            ON d.name = t.name
+        WHERE t.name IS NULL
+    """)
+
+    assert missing == [], (
+        f"In monthly tasks but not tasks: "
+        f"{[row['name'] for row in missing]}"
+    )
 
 # def test_edit_importance_task():
 #     edit_importance_task("code fix: create before cmd for linked tasks", "2")
@@ -150,6 +154,15 @@ def test_restart_monthly_tasks():
 
 def test_show_school_table():
     show_table("school_tasks")
+
+def test_show_cur_date_table():
+    show_cur_date()
+
+def test_environment_vars():
+    print(os.environ.get("TURSO_HTTP_URL"))
+    print(os.environ.get("TURSO_AUTH_TOKEN"))
+
+
 
 def test_drop_school_table():
     drop_school_table()
