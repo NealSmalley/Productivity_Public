@@ -1,36 +1,25 @@
-import sqlite3
 
-from Tables.Shared_Table_Functions import insert_one
-
+from Tables.Shared_Table_Functions import insert_one, get_conn
+from turso_http import execute
+from turso_http import fetch_one
 
 def last_month_table():
-    conn = sqlite3.connect("tasks.db")
-    cur = conn.cursor()
-    cur.execute("""
-            CREATE TABLE IF NOT EXISTS last_month (
-                date TEXT
-            )
-        """)
+    execute("""
+        CREATE TABLE IF NOT EXISTS last_month (
+            date TEXT
+        )
+    """)
 
 def get_last_month():
-    conn = sqlite3.connect("tasks.db")
-    cur = conn.cursor()
-    cur.execute("SELECT date FROM last_month LIMIT 1")
-    row = cur.fetchone()
-    conn.close()
+    row = fetch_one("SELECT date FROM last_month LIMIT 1")
 
     if row:
-        return row[0]  # the date string
+        return row["date"]
+
     return None
 
 def delete_last_month():
-    conn = sqlite3.connect("tasks.db")
-    cur = conn.cursor()
-    cur.execute(
-        "DELETE FROM last_month"
-    )
-    conn.commit()
-    conn.close()
+    execute("DELETE FROM last_month")
 
 def insert_last_month(now):
     script = """
