@@ -1,19 +1,21 @@
 import sqlite3
 from datetime import datetime
+from turso_http import execute
+from turso_http import fetch_all
+from turso_http import fetch_one
+
+def get_conn():
+    conn = sqlite3.connect("tasks.db")
+    return conn
 
 def create_table(create_table_sql):
-    conn = sqlite3.connect("tasks.db")
-    cur = conn.cursor()
-    cur.execute(create_table_sql)
+    execute(create_table_sql)
 
 def show_table(table):
-    conn = sqlite3.connect("tasks.db")
-    cur = conn.cursor()
-    cur.execute("SELECT * FROM "+table)
-    rows = cur.fetchall()
-    print(table+":")
+    rows = fetch_all(f"SELECT * FROM {table}")
+
+    print(f"{table}:")
     indented_rows(rows)
-    conn.close()
 
 def indented_rows(rows):
     for row in rows:
@@ -29,26 +31,17 @@ def indented_rows(rows):
 
 
 def get_task(name, script):
-    conn = sqlite3.connect("tasks.db")
-    cur = conn.cursor()
     try:
-        cur.execute(script, (name.strip(),))
-        result = cur.fetchone()
-    except:
-        print("Error: table doesn't have: ", name)
-    finally:
-        conn.close()
-    return result
+        return fetch_one(script, (name.strip(),))
+    except Exception:
+        print("Error: table doesn't have:", name)
+        return None
 
 # get function for date
 def get_date(script):
-    conn = sqlite3.connect("tasks.db")
-    cur = conn.cursor()
-    cur.execute(script)
-    row = cur.fetchone()
-    conn.close()
+    row = fetch_one(script)
     if row:
-        return row[0]
+        return row["date"]
     return None
 
 def get_last_day_saved():
@@ -62,30 +55,14 @@ def get_last_day_saved():
 
 #
 def insert_one(task_name, script):
-    conn = sqlite3.connect("tasks.db")
-    try:
-        cur = conn.cursor()
-        cur.execute(script, (task_name,))
-        conn.commit()
-    except:
-        conn.rollback()
-        raise
-    finally:
-        conn.close()
+    execute(script, (task_name,))
 
 
-def insert_two(task, script):
-    conn = sqlite3.connect("tasks.db")
+def insert_two(name, other, script):
     try:
-        name = task[0]
-        other = task[1]
-        cur = conn.cursor()
-        cur.execute(script, (name.strip(), other))
+        execute(script, (name.strip(), other))
     except Exception as e:
-        conn.rollback()
-        raise Exception(f"Error: {e} and task: {task}")
-    finally:
-        conn.commit()
+        raise Exception(f"Error: {e} and task: {name}")
 
 #micro insert has four parameters
 #school insert has six parameters
