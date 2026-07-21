@@ -9,13 +9,14 @@ from Tables.Task_Table import delete_task_from_task_table
 def input_done_task(display_list):
     next_task = display_list.pop()
     name = next_task[1]
+    due = next_task[2]
     script = """
         INSERT OR IGNORE INTO completed_tasks (
             name, due
         )
         VALUES (?, ?)
         """
-    insert_two(next_task, script)
+    insert_two(name, due, script)
     #insert_completed_task(next_task)
     delete_task_from_task_table(name)
     delete_micro_task(name)
@@ -33,6 +34,8 @@ def input_complete_task(cmd, complete_cmd, complete_shortcut):
 def complete_individual_task(task_name):
     script = "SELECT * FROM tasks WHERE name = ?"
     task = get_task(task_name, script)
+    name = task["name"]
+    due = task["due"]
     # task = get_task_from_task_table(task_name)
     if task is not None:
         script = """
@@ -41,7 +44,7 @@ def complete_individual_task(task_name):
             )
             VALUES (?, ?)
             """
-        insert_two(task, script)
+        insert_two(name, due, script)
         # insert_completed_task(task)
         delete_task_from_task_table(task_name)
         #delete_task_from_micro_task_table(task_name)
@@ -56,6 +59,7 @@ def input_undo_complete_task(cmd, undo_complete_cmd, undo_complete_shortcut):
                 WHERE name = ?
             """
     task = get_task(task_name, script)
+    due = task["due"]
     #print("task: "+str(task))
     #task = get_completed_task(task_name)
     if task:
@@ -66,7 +70,7 @@ def input_undo_complete_task(cmd, undo_complete_cmd, undo_complete_shortcut):
             )
             VALUES (?, ?)
             """
-        insert_two(task, script)
+        insert_two(task_name, due, script)
         #insert_task_table(task)
     else:
         raise Exception("match for undo task not found: "+str(cmd))
