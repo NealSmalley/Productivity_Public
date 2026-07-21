@@ -1,4 +1,3 @@
-import sqlite3
 
 from Cmds.Helper_cmds import remove_cmd_from_input
 from Datetime_helper import date_to_datetime
@@ -72,7 +71,7 @@ def inserting_new_task(cmd_task_rep, cmd_task_name, cmd_task_date, cmd_task_yr):
                 )
                 VALUES (?, ?)
                 """
-    insert_two(new_task, script)
+    insert_two(cmd_task_name, task_date, script)
 
 def input_school_task(cmd, school_cmd, school_shortcut):
     task_name = remove_cmd_from_input(cmd, school_cmd, school_shortcut)
@@ -109,7 +108,6 @@ def input_new_micro_task(cmd, new_micro_cmd, new_micro_shortcut):
 
 
 def insert_to_rep_table(cmd_task_name, cmd_task_type):
-    conn = sqlite3.connect("../tasks.db")
     if cmd_task_type.lower() == "once":
         script = """
             INSERT INTO once_tasks (
