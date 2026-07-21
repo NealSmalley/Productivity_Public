@@ -1,19 +1,21 @@
-import sqlite3
 from datetime import datetime
 from zoneinfo import ZoneInfo
 from Tables.Complete_Table import get_monthly_completed_task_dates, delete_monthly_from_completed_tasks
-from Tables.Shared_Table_Functions import insert_two
+from Tables.Shared_Table_Functions import insert_two, get_conn
+from turso_http import fetch_one
+from turso_http import fetch_all
+from turso_http import execute
+
 
 def edit_monthly_task_name(task_name, new_task_name):
-    conn = sqlite3.connect("tasks.db")
-    cur = conn.cursor()
-    cur.execute("""
+    execute(
+        """
         UPDATE monthly_tasks
         SET name = ?
         WHERE name = ?
-    """, (new_task_name, task_name))
-    conn.commit()
-    conn.close()
+        """,
+        (new_task_name, task_name),
+    )
 
 def restart_monthly_tasks():
     all_monthly_tasks = get_all_monthly_tasks()
@@ -30,17 +32,13 @@ def restart_monthly_tasks():
             )
             VALUES (?, ?)
             """
-                insert_two(task, script)
+                insert_two(monthly_task, today_date, script)
                 #insert_task_table(task)
     delete_monthly_from_completed_tasks()
 
 def get_all_monthly_tasks():
-    conn = sqlite3.connect("tasks.db")
-    cur = conn.cursor()
-    cur.execute("SELECT name FROM monthly_tasks")
-    tasks = [row[0] for row in cur.fetchall()]
-    conn.close()
-    return tasks
+    rows = fetch_all("SELECT name FROM monthly_tasks")
+    return [row[0] for row in rows]
 
 # def insert_monthly_task(conn, name):
 #     cur = conn.cursor()
@@ -59,21 +57,14 @@ def get_all_monthly_tasks():
 #         return "duplicate"
 
 def delete_monthly_task(name):
-    conn = sqlite3.connect("tasks.db")
-    cur = conn.cursor()
-    cur.execute(
-        "DELETE FROM monthly_tasks WHERE name = ?", (name,)
+    execute(
+        "DELETE FROM monthly_tasks WHERE name = ?",
+        (name,),
     )
-    conn.commit()
-    conn.close()
 
 
 def delete_monthly_task_table():
-    conn = sqlite3.connect("tasks.db")
-    cur = conn.cursor()
-    cur.execute("DROP TABLE IF EXISTS monthly_tasks")
-    conn.commit()
-    conn.close()
+    execute("DROP TABLE IF EXISTS monthly_tasks")
 
 def last_month_to_today(date_str):
     dt = datetime.fromisoformat(date_str)
@@ -86,21 +77,23 @@ def last_month_to_today(date_str):
     return dt
 
 def get_monthly_task(name):
-    conn = sqlite3.connect("tasks.db")
-    cur = conn.cursor()
     try:
-        cur.execute(
+        result = fetch_one(
             """
             SELECT *
             FROM monthly_tasks
             WHERE name = ?
             """,
-            (name,)
+            (name,),
         )
-        result = cur.fetchone()
-        print("success task found in monthly table: ", result)
+
+        if result is None:
+            print("not found in monthly table:", name)
+        else:
+            print("success task found in monthly table:", result)
+
         return result
-    except:
-        print("not found in monthly table: ", name)
-    finally:
-        conn.close()
+
+    except Exception as error:
+        print("Error getting monthly task:", error)
+        return None
