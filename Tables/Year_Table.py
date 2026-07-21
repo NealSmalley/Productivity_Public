@@ -1,4 +1,3 @@
-import sqlite3
 
 # def insert_yearly_task(conn, name):
 #     cur = conn.cursor()
