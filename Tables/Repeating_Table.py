@@ -58,5 +58,5 @@ def delete_repeating_task(name):
         print("Error: task not deleted from repeating table")
         print(error)
 
-def delete_repeating_task_table():
+def drop_repeating_table():
     execute("DROP TABLE IF EXISTS repeating_tasks")
