@@ -3,7 +3,7 @@ from zoneinfo import ZoneInfo
 
 from Datetime_helper import get_now
 from Tables.Backend import insert_task_into_tasks
-from Tables.Complete_Table import get_weekly_completed_task_dates, delete_weekly_from_completed_tasks
+from Tables.Completed_Table import get_weekly_completed_task_dates, delete_weekly_from_completed_tasks
 from Tables.Daily_Table import change_to_today
 from Tables.Shared_Table_Functions import insert_two, get_conn
 from Tables.Task_Table import get_weekly_not_completed_task_dates, delete_weekly_from_tasks
