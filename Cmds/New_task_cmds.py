@@ -61,6 +61,7 @@ def input_new_task(cmd):
     else:
         raise Exception("invalid command")
 
+
 def inserting_new_task(cmd_task_rep, cmd_task_name, cmd_task_date, cmd_task_yr):
     insert_to_rep_table(cmd_task_name, cmd_task_rep)
     task_date = date_to_datetime(cmd_task_date, cmd_task_yr)
