@@ -1,6 +1,7 @@
 from Parser_canvas import assign_types_canvas, names_canvas, due_canvas, score_canvas, assign_type_matches_finder
 from Parser_learningsuite import types_learningsuite, names_learningsuite, score_learningsuite, due_learningsuite, line_getter
-from Tables.Complete_Table import get_task_from_completed_tasks
+from Tables.Completed_Classes_Table import get_all_completed_classes
+from Tables.Completed_Table import get_task_from_completed_tasks
 from Tables.Cur_Date_Table import get_cur_year
 from Tables.Importance_Table import insert_importance
 from Tables.Location_Table import add_location, insert_location
@@ -16,7 +17,6 @@ from turso_http import make_execute_request, execute_pipeline, fetch_all
 
 
 def all_detail_lists_canvas(lines, class_name):
-    print("all_detail_lists_canvas")
     all_assignments = []
     i = 0
     while i < len(lines):
@@ -32,7 +32,6 @@ def all_detail_lists_canvas(lines, class_name):
     return all_assignments
 
 def check_for_score(lines, i):
-    print("check_for_score")
     if "/" in lines[i + 3]:
         score = get_score_num(lines[i + 3])
         i += 4
@@ -47,7 +46,6 @@ def check_for_score(lines, i):
         raise Exception("Can't find score")
 
 def check_if_due_date_exists(lines, class_name, i):
-    print("check_if_due_date_exists")
     classes_last_day = {
         "cs312": "Apr 15 by 11:59pm",
         "phil211": "Apr 15 by 11:59pm",
@@ -78,7 +76,6 @@ def match_due_date(due_date_line):
         raise Exception("due date match not found. due_date_line: "+str(due_date_line))
 
 def canvas_or_learningsuite(lines, file, class_name):
-    print("canvas_or_learningsuite")
     if "canvas" in file.lower():
         return all_detail_lists_canvas(lines, class_name)
     elif "learningsuite" in file.lower():
@@ -258,25 +255,29 @@ def school_task_parsers():
         "hist205": "Examples/hist205/1_hist205_learningsuite_apr14.txt",
         "swell102": "Examples/swell102/swell102_canvas_jun30.txt",
     }
-    class_task_weights = {
-        "cs312": [("Projects", 45), ("Midterm", 30), ("Final", 15), ("Homework Assignments", 10), ("Assignments", 0),
-                  ("Practice", 0)],
-        "phil211": [("Lectures", 1), ("In class Assignments", 1), ("Quizzes", 1), ("Assignments", 1)],
-        "cs404": [("Quizzes", 20), ("Reading Summaries", 4), ("Analyses", 10), ("Group Presentation", 20),
-                  ("Exams", 45), ("Attendance/Participation", 25)],
-        "hist205": [("Assignments", 100)],
-        "swell102": [("Assignments", 0),("Discussions", 0),("Quizzes", 0),("Final Exam", 0),("Checklist Quiz", 0)]
-    }
+    # class_task_weights = {
+    #     "cs312": [("Projects", 45), ("Midterm", 30), ("Final", 15), ("Homework Assignments", 10), ("Assignments", 0),
+    #               ("Practice", 0)],
+    #     "phil211": [("Lectures", 1), ("In class Assignments", 1), ("Quizzes", 1), ("Assignments", 1)],
+    #     "cs404": [("Quizzes", 20), ("Reading Summaries", 4), ("Analyses", 10), ("Group Presentation", 20),
+    #               ("Exams", 45), ("Attendance/Participation", 25)],
+    #     "hist205": [("Assignments", 100)],
+    #     "swell102": [("Assignments", 0),("Discussions", 0),("Quizzes", 0),("Final Exam", 0),("Checklist Quiz", 0)]
+    # }
+    completed_classes = get_all_completed_classes()
 
     for class_name in class_input_files:
-        print("School Task Parser: "+class_name)
-        text_file = class_input_files[class_name]
-        lines = line_getter(text_file)
-        all_assign_list = canvas_or_learningsuite(lines, text_file, class_name)
-        print("parser finished")
-        print("starting database insert")
-        add_all_assign_to_tables(all_assign_list, class_name)
-        print("Database inserts finished")
+        if class_name not in completed_classes:
+            print("School Task Parser: "+class_name)
+            text_file = class_input_files[class_name]
+            lines = line_getter(text_file)
+            all_assign_list = canvas_or_learningsuite(lines, text_file, class_name)
+            print("parser finished")
+            print("starting database insert")
+            add_all_assign_to_tables(all_assign_list, class_name)
+            print("Database inserts finished")
+        # else:
+        #     print(f"not including {class_name}")
 
 
 
