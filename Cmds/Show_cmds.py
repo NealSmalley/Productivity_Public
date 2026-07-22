@@ -58,6 +58,8 @@ def input_show(cmd, show_cmd):
         show_table("food_tasks")
     elif table == "event_table":
         show_table("events")
+    elif table == "completed_classes":
+        show_table("completed_classes")
     else:
         print("Invalid Table: " +str(table))
 
