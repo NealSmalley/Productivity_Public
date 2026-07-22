@@ -45,9 +45,8 @@ def is_important(name, importance_by_name):
 
     if task_importance is None:
         raise Exception(
-            f"Error: no importance value found for {name}"
+            f"Error: importance is not found: {name}"
         )
-
 
     if not str(task_importance).isdigit():
         raise Exception(
