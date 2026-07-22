@@ -2,7 +2,7 @@
 from Cmds.Complete_cmds import complete_individual_task
 from Cmds.Delete_cmds import delete_task
 from Cmds.New_task_cmds import inserting_new_task
-from Tables.Complete_Table import get_task_from_completed_tasks, delete_completed_task
+from Tables.Completed_Table import get_task_from_completed_tasks, delete_completed_task
 from Tables.Daily_Table import get_daily_task, delete_daily_task
 from Tables.Micro_Task_Table import get_micro_task, delete_micro_task, insert_micro_task_table
 from Tables.Monthly_Table import get_monthly_task, delete_monthly_task
