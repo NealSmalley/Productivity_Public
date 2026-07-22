@@ -13,7 +13,7 @@ from unittest.mock import patch, call
 
 from Datetime_helper import get_yesterday
 from Debug import reset_yesterday_date, reset_last_week_date
-from Tables.Complete_Table import get_task_from_completed_tasks
+from Tables.Completed_Table import get_task_from_completed_tasks
 from Tables.Cur_Date_Table import show_cur_date
 from Tables.Daily_Table import restart_daily_tasks, get_daily_task
 from Tables.Importance_Table import edit_importance_task
