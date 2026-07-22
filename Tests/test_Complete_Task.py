@@ -3,7 +3,7 @@ import pytest
 from Cmds.Complete_cmds import complete_individual_task, input_complete_task, input_multi_complete_task
 from Cmds.Delete_cmds import delete_task
 from Cmds.New_task_cmds import inserting_new_task
-from Tables.Complete_Table import get_task_from_completed_tasks
+from Tables.Completed_Table import get_task_from_completed_tasks
 from Tables.Task_Table import get_task_from_task_table
 
 
