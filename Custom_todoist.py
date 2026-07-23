@@ -16,6 +16,7 @@ from Tables.Last_Week_Date_Table import insert_last_week, create_last_week_table
 from Tables.Location_Table import get_missing_location_tasks, drop_location_table
 from Tables.Monthly_Table import restart_monthly_tasks
 from Tables.Once_Table import drop_once_table
+from Tables.Repeating_Table import drop_repeating_table
 from Tables.School_Table import drop_school_table
 from Tables.Shared_Table_Functions import create_table, get_date, insert_one
 from Tables.Task_Table import show_task_table, drop_task_table
@@ -46,7 +47,6 @@ def daily_restart():
 def new_day_checker():
     now = get_now()
     now_day = now.day
-    show_cur_date()
     cur_date = get_date("SELECT date FROM cur_date LIMIT 1")
     #replace_cur_date(now)
     if cur_date is None:
@@ -231,6 +231,12 @@ def create_tables():
             CREATE TABLE IF NOT EXISTS cur_date (
                 date TEXT
             )
+        """,
+        """
+            CREATE TABLE IF NOT EXISTS completed_classes (
+                name TEXT,
+                UNIQUE(name)
+            )
         """
 
     ]
@@ -292,23 +298,16 @@ def get_missing_task_information():
 def display_refresh(all_priority_lists_sorted):
     display_list = display(all_priority_lists_sorted)
     input_instructions()
-    missing_locations, missing_importance = get_missing_task_information()
-    if missing_locations:
-        print("Add locations to the following tasks:")
-        for missing_location in missing_locations:
-            print(f"\t {missing_location}")
-    if missing_importance:
-        print("Add importance to the following tasks:")
-        for missing in missing_importance:
-            print(f"\t {missing}")
+
     print("input_commands")
     input_commands(display_list)
+
+
 
 def refresh_list():
     not_completed_task_list = not_completed_tasks()
     priority_list = tasks_with_priorities(not_completed_task_list)
     all_priority_lists_sorted = priority_by_date_sort(priority_list)
-    #priority_by_importance()
     display_refresh(all_priority_lists_sorted)
     refresh_list()
 
@@ -316,12 +315,14 @@ def main():
     daily_restart()
     weekly_restart()
     monthly_restart()
-    # drop_task_table()
-    # drop_once_table()
-    # drop_school_table()
-    # drop_location_table()
+    drop_task_table()
+    drop_once_table()
+    drop_school_table()
+    drop_location_table()
+    drop_completed_table()
+    drop_repeating_table()
     create_tables()
-    #all_tasks = school_task_parsers()
+    all_tasks = school_task_parsers()
     refresh_list()
     # not_completed_task_list = not_completed_tasks()
     # priority_list = tasks_with_priorities(not_completed_task_list)
