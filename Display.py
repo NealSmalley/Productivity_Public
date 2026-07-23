@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from Tables.Complete_Table import is_completed_task
+from Tables.Completed_Table import is_completed_task
 from Tables.Micro_Task_Table import find_micro_tasks_for_main_task, is_micro_tasks
 from turso_http import fetch_all
 
