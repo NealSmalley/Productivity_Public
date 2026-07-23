@@ -1,5 +1,5 @@
 from Cmds.Helper_cmds import remove_cmd_from_input
-from Tables.Complete_Table import delete_completed_task
+from Tables.Completed_Table import delete_completed_task
 from Tables.Daily_Table import delete_daily_task
 from Tables.Food_Table import delete_food_task
 from Tables.Importance_Table import delete_important_task
