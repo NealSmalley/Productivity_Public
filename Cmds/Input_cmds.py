@@ -1,4 +1,5 @@
 from Cmds.Complete_cmds import input_complete_task, input_done_task, input_undo_complete_task, input_multi_complete_task
+from Cmds.Completed_Classes_cmds import input_completed_classes_cmds
 from Cmds.Delete_cmds import input_delete_task
 from Cmds.Food_cmds import input_food
 from Cmds.Helper_cmds import starts_with_cmds, remove_cmd_from_input, two_parameters_cmd
@@ -15,6 +16,7 @@ from Cmds.Debug_cmds import restart
 from Tables.Event_Table import add_event
 from Tables.Location_Table import get_tasks_by_location, add_location
 from Tables.Shared_Table_Functions import indented_rows
+from turso_http import fetch_all
 
 
 def input_instructions():
@@ -27,6 +29,7 @@ def input_help_cmd():
     cmd_list = [
         "done",
         "undo complete: task_name",
+        "multi complete: task_name1, task_name2, task_name3",
         "delete: task_name",
         "new micro: task_rep, micro_task_name, main_task_name, micro_task_date, micro_task_yr",
         "school: task_name, due_date, assignment_type, score, weight, class_type",
@@ -42,7 +45,8 @@ def input_help_cmd():
         "location: location",
         "edit date location: location, edit date",
         "add event: event_name, date",
-        "importance: task_name, importance"
+        "importance: task_name, importance",
+        "completed class: class_name"
     ]
     for cmd in cmd_list:
         print("\t " + str(cmd))
@@ -81,7 +85,8 @@ def input_commands(display_list):
         "add event:" : "ae ",
         "show ": "shw ",
         "food:" : "f ",
-        "important:" : "i "
+        "important:" : "i ",
+        "completed class:" : "cc "
     }
 
     #debug cmds
@@ -90,6 +95,8 @@ def input_commands(display_list):
             cmd = cmd[1:]
         if starts_with_cmds(cmd, "complete:", cmd_std_shrt["complete:"]):
             input_complete_task(cmd, "complete:", cmd_std_shrt["complete:"])
+        elif starts_with_cmds(cmd, "completed class:", cmd_std_shrt["completed class:"]):
+            input_completed_classes_cmds(cmd, "completed class:", cmd_std_shrt["completed class:"])
         elif starts_with_cmds(cmd, "multi complete:", cmd_std_shrt["multi complete:"]):
             input_multi_complete_task(cmd, "multi complete:", cmd_std_shrt["multi complete:"])
         elif starts_with_cmds(cmd, "done", cmd_std_shrt["complete:"]):
@@ -100,6 +107,7 @@ def input_commands(display_list):
             input_new_micro_task(cmd, "new micro:", cmd_std_shrt["new micro:"])
         elif starts_with_cmds(cmd, "new:", cmd_std_shrt["new:"]):
             input_new_task(cmd)
+            missing_location_and_importance()
         elif starts_with_cmds(cmd, "school:", cmd_std_shrt["school:"]):
             input_school_task(cmd, "school:", cmd_std_shrt["school:"])
         elif starts_with_cmds(cmd, "delete:", cmd_std_shrt["delete:"]):
@@ -165,9 +173,66 @@ def input_commands(display_list):
         print("Invalid Command:",e)
         input_commands(display_list)
 
+def missing_location_and_importance():
+        print("missing_location_and_importance")
+        missing_locations, missing_importance = get_missing_task_information()
+        if missing_locations:
+            print("Add locations to the following tasks:")
+            for missing_location in missing_locations:
+                print(f"\t {missing_location}")
+        if missing_importance:
+            print("Add importance to the following tasks:")
+            for missing in missing_importance:
+                print(f"\t {missing}")
+        empty_display_list = []
+        input_commands(empty_display_list)
 
+def get_missing_task_information():
+    rows = fetch_all("""
+        SELECT
+            t.name,
+            CASE
+                WHEN tl.name IS NULL AND e.name IS NULL
+                THEN 1
+                ELSE 0
+            END AS missing_location,
+            CASE
+                WHEN it.name IS NULL
+                 AND e.name IS NULL
+                 AND m.micro_task_name IS NULL
+                THEN 1
+                ELSE 0
+            END AS missing_importance
+        FROM tasks t
+        LEFT JOIN task_locations tl
+            ON t.name = tl.name
+        LEFT JOIN importance_tasks it
+            ON t.name = it.name
+        LEFT JOIN events e
+            ON t.name = e.name
+        LEFT JOIN micro_tasks m
+            ON t.name = m.micro_task_name
+        WHERE
+            (tl.name IS NULL AND e.name IS NULL)
+            OR
+            (
+                it.name IS NULL
+                AND e.name IS NULL
+                AND m.micro_task_name IS NULL
+            )
+    """)
 
+    missing_locations = []
+    missing_importance = []
 
+    for row in rows:
+        if row["missing_location"] == 1:
+            missing_locations.append(row["name"])
+
+        if row["missing_importance"] == 1:
+            missing_importance.append(row["name"])
+
+    return missing_locations, missing_importance
 
 
 
