@@ -216,5 +216,5 @@ def delete_monthly_from_completed_tasks():
 
 
 
-def delete_completed_table():
+def drop_completed_table():
     execute("DROP TABLE IF EXISTS completed_tasks")
