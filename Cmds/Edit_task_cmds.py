@@ -6,7 +6,7 @@ from zoneinfo import ZoneInfo
 import threading
 import time
 
-from Tables.Complete_Table import edit_completed_task_name
+from Tables.Completed_Table import edit_completed_task_name
 from Tables.Daily_Table import edit_daily_task_name
 from Tables.Micro_Task_Table import edit_micro_task_date, edit_micro_task_name
 from Tables.Monthly_Table import edit_monthly_task_name
