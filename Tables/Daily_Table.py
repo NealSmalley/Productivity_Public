@@ -2,7 +2,7 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 
 from Tables.Backend import insert_task_into_tasks
-from Tables.Complete_Table import get_daily_completed_task_dates, delete_daily_from_completed_tasks, \
+from Tables.Completed_Table import get_daily_completed_task_dates, delete_daily_from_completed_tasks, \
     get_weekly_completed_task_dates, delete_weekly_from_completed_tasks
 from Tables.Shared_Table_Functions import get_task, get_conn
 from Tables.Task_Table import get_daily_not_completed_task_dates, delete_daily_from_tasks, \

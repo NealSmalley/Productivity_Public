@@ -1,5 +1,5 @@
 from Cmds.Helper_cmds import remove_cmd_from_input
-from Tables.Complete_Table import delete_completed_task
+from Tables.Completed_Table import delete_completed_task
 #from Tables.Complete_Table import insert_completed_task, delete_from_completed_tasks
 from Tables.Micro_Task_Table import delete_micro_task
 from Tables.Shared_Table_Functions import get_task, insert_two
