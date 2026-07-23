@@ -4,7 +4,7 @@ from turso_http import fetch_all
 
 from Datetime_helper import get_now
 from Tables.Shared_Table_Functions import insert_two
-from Tables.Complete_Table import *
+from Tables.Completed_Table import *
 from Tables.Cur_Date_Table import *
 
 
