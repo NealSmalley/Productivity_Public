@@ -1,6 +1,6 @@
 from datetime import datetime
 from zoneinfo import ZoneInfo
-from Tables.Complete_Table import get_monthly_completed_task_dates, delete_monthly_from_completed_tasks
+from Tables.Completed_Table import get_monthly_completed_task_dates, delete_monthly_from_completed_tasks
 from Tables.Shared_Table_Functions import insert_two, get_conn
 from turso_http import fetch_one
 from turso_http import fetch_all
