@@ -16,6 +16,8 @@ def show_table(table):
 
     print(f"{table}:")
     indented_rows(rows)
+    if rows == []:
+        print(f"No tasks in {table}")
 
 def indented_rows(rows):
     for row in rows:
@@ -32,7 +34,7 @@ def indented_rows(rows):
 
 def get_task(name, script):
     try:
-        return fetch_one(script, (name.strip(),))
+        return fetch_one(script, (name,))
     except Exception:
         print("Error: table doesn't have:", name)
         return None
@@ -55,7 +57,10 @@ def get_last_day_saved():
 
 #
 def insert_one(task_name, script):
-    execute(script, (task_name,))
+    try:
+        execute(script, (task_name,))
+    except Exception as e:
+        raise Exception(f"Error: {e} and task: {task_name}")
 
 
 def insert_two(name, other, script):
