@@ -14,6 +14,13 @@ def edit_micro_task_name(task_name, new_task_name):
         (new_task_name, task_name),
     )
 
+def get_all_micro_and_main_task_names():
+    rows = fetch_all("""
+            SELECT micro_task_name, main_task_name
+            FROM micro_tasks
+        """)
+    return rows
+
 def insert_micro_task_table(task):
     try:
         micro_name, main_name, micro_date, micro_yr = task
@@ -54,13 +61,13 @@ def get_micro_task(micro_task_name):
 
         if result is not None:
             print("success: micro task found:", micro_task_name)
-        else:
-            print("no micro task found:", micro_task_name)
+        # else:
+        #     print("no micro task found:", micro_task_name)
 
         return result
 
     except Exception:
-        print("no micro task found:", micro_task_name)
+        #print("no micro task found:", micro_task_name)
         return None
 
 
@@ -94,8 +101,8 @@ def delete_micro_task(task_name):
             print("success: micro task deleted:", task_name)
         else:
             print("Error: micro task not deleted:", task_name)
-    else:
-        print("no micro task found:", task_name)
+    # else:
+    #     print("no micro task found:", task_name)
 
 def edit_micro_task_date(task_name, new_due):
     execute(
