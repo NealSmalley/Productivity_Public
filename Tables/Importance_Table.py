@@ -50,17 +50,33 @@ def delete_important_task(name):
                 DELETE FROM importance_tasks
                 WHERE name = ?
                 """,
-                (name.strip(),),
+                (name,),
             )
             print("successfully deleted importance task", name)
         except Exception:
             print("Error: didn't delete importance task", name)
     else:
-        print("not in importance tasks:", name)
+        print("not in importance tasks:", repr(name))
 
 def edit_importance_task(name, importance):
-    delete_important_task(name)
-    insert_importance(name, importance)
+    execute(
+        """
+        UPDATE importance_tasks
+        SET importance = ?
+        WHERE name = ?
+        """,
+        (importance, name),
+    )
+
+def edit_importance_task_name(name, new_name):
+    execute(
+        """
+        UPDATE importance_tasks
+        SET name = ?
+        WHERE name = ?
+        """,
+        (new_name, name),
+    )
 
 
 def get_important_task(name):
