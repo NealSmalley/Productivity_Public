@@ -1,8 +1,8 @@
 import os
 import sys
 
-from Cmds.Delete_cmds import input_delete_from_table_cmd
-from Cmds.Show_cmds import input_show_table_cmd
+from All_Cmds.Delete_cmds import input_delete_from_table_cmd
+from All_Cmds.Show_cmds import input_show_table_cmd
 
 
 def debug_cmds():
