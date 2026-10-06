@@ -1,12 +1,13 @@
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
+from Datetime_helper import get_now
 from Tables.Backend import insert_task_into_tasks
 from Tables.Completed_Table import get_daily_completed_task_dates, delete_daily_from_completed_tasks, \
     get_weekly_completed_task_dates, delete_weekly_from_completed_tasks
 from Tables.Shared_Table_Functions import get_task, get_conn
 from Tables.Task_Table import get_daily_not_completed_task_dates, delete_daily_from_tasks, \
-    get_weekly_not_completed_task_dates, delete_weekly_from_tasks
+    get_weekly_not_completed_task_dates, delete_weekly_from_tasks, delete_task_from_task_table
 from turso_http import execute
 from turso_http import fetch_one
 from turso_http import fetch_all
@@ -31,16 +32,19 @@ def change_to_today(date_str):
     )
     return dt
 
-def restart_daily_tasks():
-    daily_not_completed_tasks_and_dates = get_daily_not_completed_task_dates()
-    delete_daily_from_tasks()
+def restart_all_past_daily_tasks():
+    #You don't want to restart all daily tasks because some daily tasks are scheduled for the future not today
     daily_completed_tasks_and_dates = get_daily_completed_task_dates()
-    all_daily_and_dates = daily_not_completed_tasks_and_dates + daily_completed_tasks_and_dates
+    daily_late_tasks_and_dates = get_daily_late_dates()
+    all_daily_and_dates = daily_completed_tasks_and_dates + daily_late_tasks_and_dates
+
     for daily_task in all_daily_and_dates:
-        task_name = daily_task[0]
-        task_date = daily_task[1]
+        task_name = daily_task["name"]
+        print("DAILY RESTART DELETING:", task_name)
+        task_date = daily_task["due"]
         today_date = change_to_today(str(task_date))
         task = [task_name, today_date]
+        delete_task_from_task_table(task_name)
         insert_task_into_tasks(task)
     delete_daily_from_completed_tasks()
 
@@ -80,7 +84,7 @@ def delete_daily_task(name):
         except Exception:
             print("Error: didn't delete daily task:", name)
 
-def delete_daily_task_table():
+def drop_daily_task_table():
     execute("DROP TABLE IF EXISTS daily_tasks")
 
 def get_daily_task(name):
@@ -103,3 +107,22 @@ def get_daily_task(name):
 def get_all_daily_tasks():
     rows = fetch_all("SELECT name FROM daily_tasks")
     return [row["name"] for row in rows]
+
+def get_daily_late_dates():
+    try:
+        now = get_now()
+
+        return fetch_all("""
+            SELECT tasks.name, tasks.due
+            FROM tasks
+            WHERE EXISTS (
+                SELECT 1
+                FROM daily_tasks
+                WHERE tasks.name = daily_tasks.name
+            )
+            AND tasks.due < ?
+        """, (now,))
+
+    except Exception as error:
+        print("Error getting daily task dates:", error)
+        return []
