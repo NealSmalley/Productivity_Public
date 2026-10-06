@@ -1,13 +1,14 @@
 from datetime import datetime, timedelta
-from zoneinfo import ZoneInfo
 import re
+
 
 from Datetime_helper import date_to_datetime, get_now, is_str_datetime
 from Tables.Cur_Date_Table import get_cur_year
-from Tables.Event_Table import get_all_events, thirty_min_away
-from Tables.Importance_Table import get_important_task
+from Tables.Event_Table import get_all_events
+#from Tables.Importance_Table import get_important_task
 from Tables.School_Table import find_school_task, get_school_task, get_all_school_tasks
 from Tables.Shared_Table_Functions import get_task
+from Tests.Input_helper import new_one_param_short
 from turso_http import fetch_all
 
 
@@ -53,9 +54,9 @@ def is_important(name, importance_by_name):
             f"Error: importance is not a number: {task_importance}"
         )
 
-    return int(task_importance) > 5
+    return int(task_importance) > 1
 
-def get_priority(task, importance_by_name):
+def get_eisenhower_matrix_quadrant(task, importance_by_name):
     priority_label = task[0]
     task_name = task[1]
 
@@ -63,13 +64,13 @@ def get_priority(task, importance_by_name):
     important = is_important(task_name, importance_by_name)
 
     if urgent and important:
-        return 0
-    elif important:
         return 1
-    elif urgent:
+    elif important:
         return 2
-    else:
+    elif urgent:
         return 3
+    else:
+        return 4
 
 def get_all_importance_tasks():
     script = """
@@ -86,45 +87,88 @@ def get_all_importance_by_name():
         for row in rows
     }
 
-def priority_by_date_sort(priority_tasks):
+def quadrant_lists(priority_tasks):
 
     importance_by_name = get_all_importance_by_name()
+    events_list = []
+    events = get_all_events()
+    no_event_tasks = []
+    for task in priority_tasks:
+        has_event = False
+        name = task[1]
+        for event in events:
+            if name == event["name"]:
+                has_event = True
+                events_list.append(task)
+                break
+        if not has_event:
+            no_event_tasks.append(task)
+
+    quad_1 = []
+    quad_2 = []
+    quad_3 = []
+    quad_4 = []
+
+    for task in no_event_tasks:
+        quadrant = get_eisenhower_matrix_quadrant(task, importance_by_name)
+
+        if quadrant == 1:
+            quad_1.append(task)
+        elif quadrant == 2:
+            quad_2.append(task)
+        elif quadrant == 3:
+            quad_3.append(task)
+        elif quadrant == 4:
+            quad_4.append(task)
+
+    return events_list, quad_1, quad_2, quad_3, quad_4
 
     priority_tasks.sort(
-        key=lambda task: get_priority(task, importance_by_name),
+        key=lambda task: get_eisenhower_matrix_quadrant(task, importance_by_name),
         reverse=True
     )
-    #for task in priority_tasks:
-        #print("task: "+str(task))
-    #priority_tasks.sort(key=lambda x: rankings[x[0]])
-    events = get_all_events()
-    event_name = thirty_min_away_event(events)
-    priority_task = matching_event_task_to_priority_tasks(priority_tasks, event_name)
-    if priority_task != None:
-        priority_tasks.remove(priority_task)
-        priority_tasks.append(priority_task)
 
-    #if event is 30 min away move it to top of the list
-    #
     return priority_tasks
 
-def matching_event_task_to_priority_tasks(priority_tasks, event_name):
+def quick_sort_manual(tasks):
+    smaller = []
+    larger = []
+    if len(tasks) <= 1:
+        return tasks
+
+    pivot = tasks[0]
+    for task in tasks[1:]:
+        if task_is_greater(task, pivot):
+            larger.append(task)
+        else:
+            smaller.append(task)
+    return quick_sort_manual(smaller) + [pivot] + quick_sort_manual(larger)
+
+def task_is_greater(task, pivot):
+    print(f"Is \"{task[1]}\" greater than \"{pivot[1]}\"?(y/n):")
+    result = input().lower()
+    if result == "y":
+        return True
+    elif result == "n":
+        return False
+    else:
+        print(f"I didn't recognize that response: {result}")
+        task_is_greater(task, pivot)
+
+
+
+def matching_event_task_to_priority_tasks(priority_tasks, event_names):
     for priority_task in priority_tasks:
         priority_name = priority_task[1]
-        if priority_name == event_name:
+        if priority_name in event_names:
             return priority_task
 
-def thirty_min_away_event(events):
-    for event in events:
-        event_name = event[0]
-        event_date = event[1]
-        if thirty_min_away(event_date):
-            return event_name
 
-def normalize_points(points, task_list):
-    total_score = total_score_cal(task_list)
-    normalized_pts = points/total_score
-    return normalized_pts
+
+# def normalize_points(points, task_list):
+#     total_score = total_score_cal(task_list)
+#     normalized_pts = points/total_score
+#     return normalized_pts
 
 def get_school_tasks_by_name():
     rows = get_all_school_tasks()
@@ -162,6 +206,16 @@ def tasks_with_priorities(task_list):
             raise Exception(f"Invalid date: {task}")
 
     return tasks_with_priorities_list
+
+#Urgent
+# today
+# late
+# tomorrow
+
+#Not Urgent
+# 2 days
+# 3 days
+# future
 
 def priority_labeler(
     task,
