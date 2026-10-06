@@ -1,12 +1,13 @@
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from Datetime_helper import get_now
+from Datetime_helper import get_now, get_last_week
 from Tables.Backend import insert_task_into_tasks
-from Tables.Completed_Table import get_weekly_completed_task_dates, delete_weekly_from_completed_tasks
+from Tables.Completed_Table import get_weekly_completed_task_dates, delete_weekly_from_completed_tasks, \
+    delete_completed_task
 from Tables.Daily_Table import change_to_today
 from Tables.Shared_Table_Functions import insert_two, get_conn
-from Tables.Task_Table import get_weekly_not_completed_task_dates, delete_weekly_from_tasks
+from Tables.Task_Table import get_weekly_not_completed_task_dates, delete_weekly_from_tasks, delete_task_from_task_table
 from turso_http import execute
 from turso_http import fetch_all
 from turso_http import fetch_one
@@ -18,6 +19,40 @@ def create_weekly_table():
             UNIQUE(name)
         )
     """)
+
+def restart_all_past_weekly_tasks():
+    weekly_completed_tasks_and_dates = get_weekly_completed_task_dates()
+    print(f"Weekly Completed Tasks: {weekly_completed_tasks_and_dates}")
+    weekly_late_tasks_and_dates = get_weekly_late_dates()
+    print(f"Weekly Late Tasks: {weekly_late_tasks_and_dates}")
+    all_weekly_and_dates = weekly_completed_tasks_and_dates + weekly_late_tasks_and_dates
+    print(f"All weekly tasks: {all_weekly_and_dates}")
+    for weekly_task in all_weekly_and_dates:
+        print("all_weekly_and_dates is running")
+        task_name = weekly_task["name"]
+        task_date = weekly_task["due"]
+        print(f"task_name: {task_name}")
+        if is_multiple_of_week(str(task_date)):
+            print("is_multiple_of_week is running")
+            today_date = change_to_today(str(task_date))
+            print(f"Task: {task_name}, Date: {today_date}")
+            task = [task_name, today_date]
+            delete_task_from_task_table(task_name)
+            insert_task_into_tasks(task)
+            delete_completed_task(task_name)
+
+
+def is_multiple_of_week(date_str):
+    dt = datetime.fromisoformat(date_str)
+    today = datetime.now(ZoneInfo("America/Denver"))
+
+    time_passed = today - dt
+    print(f"time_passed: {time_passed}")
+
+    if time_passed < timedelta(days=7):
+        return False
+    return True
+
 
 
 def edit_weekly_task_name(task_name, new_task_name):
@@ -40,26 +75,31 @@ def last_week_to_today(date_str):
     )
     return dt
 
-
+#should delete all the completed/not completed weekly tasks and if a week has passed they will reappear as unfinished with today's day
 def restart_weekly_tasks():
     weekly_not_completed_tasks_and_dates = get_weekly_not_completed_task_dates()
-    delete_weekly_from_tasks()
+    #print("weekly_not_completed_tasks_and_dates:"+str(weekly_not_completed_tasks_and_dates))
     weekly_completed_tasks_and_dates = get_weekly_completed_task_dates()
+    #print("weekly_completed_tasks_and_dates:"+str(weekly_completed_tasks_and_dates))
     all_weekly_and_dates = weekly_not_completed_tasks_and_dates + weekly_completed_tasks_and_dates
+    delete_weekly_from_tasks()
+    delete_weekly_from_completed_tasks()
     for weekly_task in all_weekly_and_dates:
-        print("weekly_task: ", weekly_task)
-        task_name = weekly_task[0]
-        task_date = weekly_task[1]
+        task_name = weekly_task["name"]
+        task_date = weekly_task["due"]
         dt = datetime.fromisoformat(task_date)
         task_date = dt.date()
-        now = get_now()
-        today_date = now.date()
-        if today_date >= task_date + timedelta(days=7):
+        if a_week_passed(task_date):
             today_date = change_to_today(str(task_date))
             task = [task_name, today_date]
             insert_task_into_tasks(task)
-    delete_weekly_from_completed_tasks()
 
+def a_week_passed(task_date):
+    now = get_now()
+    today_date = now.date()
+    if today_date >= task_date + timedelta(days=7):
+        return True
+    return False
 
 
 
@@ -128,3 +168,23 @@ def get_weekly_task(name):
         print("not found in weekly table:", name)
 
     return result
+
+
+def get_weekly_late_dates():
+    try:
+        last_week = get_last_week()
+
+        return fetch_all("""
+            SELECT tasks.name, tasks.due
+            FROM tasks
+            WHERE EXISTS (
+                SELECT 1
+                FROM weekly_tasks
+                WHERE tasks.name = weekly_tasks.name
+            )
+            AND tasks.due < ?
+        """, (last_week,))
+
+    except Exception as error:
+        print("Error getting weekly task dates:", error)
+        return []
