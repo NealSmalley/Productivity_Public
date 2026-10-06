@@ -1,5 +1,6 @@
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
+from dateutil.relativedelta import relativedelta
 import re
 
 from Tables.Cur_Date_Table import get_cur_year
@@ -46,8 +47,17 @@ def date_to_datetime(task_date, task_yr):
         task_date_clean = task_date.replace("by ", "").replace("at ", "").replace("am", " am").replace("pm", " pm").replace("MDT","").replace(" MST","").strip()
         try:
             task_date_regx = datetime.strptime(task_date_clean, "%b %d %I:%M %p")
+
         except ValueError:
-            raise Exception("Your formatting was wrong. task_date:"+str(task_date)+" task_yr:"+str(task_yr))
+            try:
+                task_date_regx = datetime.strptime(task_date_clean, "%b %d %I %p")
+            except ValueError:
+                raise Exception(
+                    "Your formatting was wrong. task_date:"
+                    + str(task_date)
+                    + " task_yr:"
+                    + str(task_yr)
+                )
         task_date_yr = task_date_regx.replace(year=int(task_yr))
         task_date_time_zone = task_date_yr.replace(tzinfo=ZoneInfo("America/Denver"))
         return task_date_time_zone
@@ -81,9 +91,33 @@ def date_to_datetime_each(yr, mon, day, hr, min, sec):
     )
     return datetime_str_date
 
+def datetime_to_date(dt):
+    formatted = dt.strftime("%b %d by %I:%M%p").replace("AM", "am").replace("PM", "pm")
+    return formatted
+
+def get_someday():
+    return date_to_datetime("Dec 31 by 11:59pm", "9999")
+
 def get_yesterday():
     return datetime.now(ZoneInfo("America/Denver")) - timedelta(days=1)
 
 def get_now():
     now = datetime.now(ZoneInfo("America/Denver"))
     return now
+
+def get_tomorrow():
+    tomorrow = datetime.now() + timedelta(days=1)
+    return tomorrow
+
+def get_last_week():
+    now = datetime.now(ZoneInfo("America/Denver"))- timedelta(days=7)
+    return now
+
+def get_last_month():
+    now = datetime.now(ZoneInfo("America/Denver")) - relativedelta(months=1)
+    return now
+
+def get_last_year():
+    now = datetime.now(ZoneInfo("America/Denver")) - relativedelta(years=1)
+    return now
+
