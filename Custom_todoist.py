@@ -1,102 +1,36 @@
-from Cmds.Input_cmds import input_instructions, input_commands
-from Datetime_helper import get_now
-from Parser import school_task_parsers
-from Priority import tasks_with_priorities, priority_by_date_sort
+from All_Cmds.Cmds import execute_cmds
+from All_Cmds.Complete_cmds import complete_individual_task
+from All_Cmds.Delete_cmds import delete_task
+from Character_Upgrade import complete_task
+from Datetime_helper import get_yesterday
+from Restart import restart_all_repeats
+from Tables.Bom_last_scripture_table import set_last_scripture, drop_last_scripture_table, create_last_scripture_table
+from Tables.Completed_Table import insert_completed_task
+from Tables.Cur_Date_Table import replace_cur_date
+from Tables.Event_Table import insert_event, show_event_table, delete_event, get_all_events
+from Tables.Location_Table import insert_task_location
+from Tables.Shared_Table_Functions import create_table
+
+
+from All_Cmds.Input_cmds import missing_location_and_importance
+from Restart import restart_all_repeats
+from Tables.Importance_Table import insert_importance, show_important_table
+from Tables.Shared_Table_Functions import create_table
 from Display import display
-from Ignore import not_completed_tasks
-from Tables.Backend import *
-from datetime import datetime
-from zoneinfo import ZoneInfo
+from Inputs import get_input_with_timeout
+from Tables.Task_Table import get_task_date_from_task_table, show_task_table, get_daily_not_completed_task_dates
+import time
+import threading
 
-from Tables.Daily_Table import restart_daily_tasks
-from Tables.Event_Table import drop_events_table
-from Tables.Importance_Table import get_missing_importance_tasks
-from Tables.Last_Month_Date_Table import last_month_table, delete_last_month, insert_last_month
-from Tables.Last_Week_Date_Table import insert_last_week, create_last_week_table, delete_last_week
-from Tables.Location_Table import get_missing_location_tasks, drop_location_table
-from Tables.Monthly_Table import restart_monthly_tasks
-from Tables.Once_Table import drop_once_table
-from Tables.Repeating_Table import drop_repeating_table
-from Tables.School_Table import drop_school_table
-from Tables.Shared_Table_Functions import create_table, get_date, insert_one
-from Tables.Task_Table import show_task_table, drop_task_table
-from Tables.Weekly_Table import restart_weekly_tasks
+refresh_display = False
 
+# def ignored_tasks():
+#     #currently doesn't include cs324
+#     #removed_list = removed_tasks()
+#     #completed_list = completed_tasks()
+#     #did_not_do_list = did_not_do()
+#     return removed_list + completed_list + did_not_do_list
 
-#completed
-#("sometime today", ["Add prioritize to private github", "", now, 0, 0, ""]),
-
-def create_cur_date_table():
-    cur_date_table = """
-                CREATE TABLE IF NOT EXISTS cur_date (
-                    date TEXT
-                )
-            """
-    create_table(cur_date_table)
-
-def daily_restart():
-    print("Daily Restart")
-    create_cur_date_table()
-    if new_day_checker():
-
-        restart_daily_tasks()
-        now = get_now()
-        replace_cur_date(now)
-
-
-def new_day_checker():
-    now = get_now()
-    now_day = now.day
-    cur_date = get_date("SELECT date FROM cur_date LIMIT 1")
-    #replace_cur_date(now)
-    if cur_date is None:
-        insert_cur_date(now)
-        return False
-    else:
-        dt_obj = datetime.fromisoformat(cur_date)
-        last_day = dt_obj.day
-        if last_day != now_day:
-            return True
-        else:
-            return False
-
-
-def weekly_restart():
-    print("Weekly Restart")
-    create_last_week_table()
-    now = get_now()
-    today = now.date()
-    script = "SELECT date FROM last_week LIMIT 1"
-    last_week = get_date(script)
-    if last_week is None:
-        insert_last_week(now)
-    else:
-        last_week_dt = datetime.fromisoformat(last_week)
-        last_week_date = last_week_dt.date()
-        if today >= last_week_date + timedelta(days=7):
-
-            restart_weekly_tasks()
-            delete_last_week()
-            insert_last_week(now)
-
-def monthly_restart():
-    print("Monthly Restart")
-    last_month_table()
-    now = get_now()
-    now_month = now.month
-    script = "SELECT date FROM last_month LIMIT 1"
-    last_month_date = get_date(script)
-    if last_month_date is None:
-        insert_last_month(now)
-    else:
-        dt_obj = datetime.fromisoformat(last_month_date)
-        last_month = dt_obj.month
-
-        if last_month != now_month:
-
-            restart_monthly_tasks()
-            delete_last_month()
-            insert_last_month(now)
 
 def create_tables():
     print("Create Tables")
@@ -163,6 +97,13 @@ def create_tables():
         """
             CREATE TABLE IF NOT EXISTS yearly_tasks (
                 name TEXT,
+                UNIQUE(name)
+            )
+        """,
+        """
+            CREATE TABLE IF NOT EXISTS ordinal_occurrences (
+                name TEXT,
+                due TEXT,
                 UNIQUE(name)
             )
         """,
@@ -237,99 +178,100 @@ def create_tables():
                 name TEXT,
                 UNIQUE(name)
             )
+        """,
         """
-
+            CREATE TABLE IF NOT EXISTS simple_foods (
+                name TEXT,
+                UNIQUE(name)
+            )
+        """,
+        """
+            CREATE TABLE IF NOT EXISTS recipes (
+                name TEXT,
+                ingredients TEXT,
+                UNIQUE(name)
+            )
+        """,
+        """
+            CREATE TABLE IF NOT EXISTS consistency_tasks (
+                name TEXT,
+                count TEXT,
+                UNIQUE(name)
+            )
+        """,
+        """
+            CREATE TABLE IF NOT EXISTS specific_time_table (
+                name TEXT,
+                date TEXT,
+                UNIQUE(name)
+            )
+        """,
+        """
+            CREATE TABLE IF NOT EXISTS notes (
+                name TEXT,
+                note TEXT,
+                UNIQUE(name)
+            )
+        """,
+        """
+            CREATE TABLE IF NOT EXISTS cur_date (
+                date TEXT
+            )
+        """,
+        """
+            CREATE TABLE IF NOT EXISTS tasks_backup(
+                name TEXT,
+                due TEXT,
+                UNIQUE(name)
+            )
+        """,
     ]
+    create_last_scripture_table()
     for table in tables_list:
         create_table(table)
 
-# """
-#             CREATE TABLE IF NOT EXISTS tasks_backup AS
-#             SELECT * FROM tasks
-#         """,
+def insert_event_loop():
+    #"sunday school1",
+    #"sunday school2",
 
-def get_missing_task_information():
-    rows = fetch_all("""
-        SELECT
-            t.name,
-            CASE
-                WHEN tl.name IS NULL AND e.name IS NULL
-                THEN 1
-                ELSE 0
-            END AS missing_location,
-            CASE
-                WHEN it.name IS NULL
-                 AND e.name IS NULL
-                 AND m.micro_task_name IS NULL
-                THEN 1
-                ELSE 0
-            END AS missing_importance
-        FROM tasks t
-        LEFT JOIN task_locations tl
-            ON t.name = tl.name
-        LEFT JOIN importance_tasks it
-            ON t.name = it.name
-        LEFT JOIN events e
-            ON t.name = e.name
-        LEFT JOIN micro_tasks m
-            ON t.name = m.micro_task_name
-        WHERE
-            (tl.name IS NULL AND e.name IS NULL)
-            OR
-            (
-                it.name IS NULL
-                AND e.name IS NULL
-                AND m.micro_task_name IS NULL
-            )
-    """)
+    #,
+    events = ["probable priority registration 45-84(juniors)(Fall)"]
+    for event in events:
+        date1 = get_task_date_from_task_table(event)
+        insert_event(event, date1)
 
-    missing_locations = []
-    missing_importance = []
+def set_daily_events_no_completed_to_completed():
+    daily_not_completed = get_daily_not_completed_task_dates()
+    events = get_all_events()
 
-    for row in rows:
-        if row["missing_location"] == 1:
-            missing_locations.append(row["name"])
+    for event in events:
+        for daily in daily_not_completed:
+            if daily["name"] == event["name"]:
+                event_name = event["name"]
+                event_date = event["date"]
+                print(f"name: {event_name}")
+                task = [event_name, event_date]
+                insert_completed_task(task)
 
-        if row["missing_importance"] == 1:
-            missing_importance.append(row["name"])
-
-    return missing_locations, missing_importance
-
-def display_refresh(all_priority_lists_sorted):
-    display_list = display(all_priority_lists_sorted)
-    input_instructions()
-
-    print("input_commands")
-    input_commands(display_list)
-
-
-
-def refresh_list():
-    not_completed_task_list = not_completed_tasks()
-    priority_list = tasks_with_priorities(not_completed_task_list)
-    all_priority_lists_sorted = priority_by_date_sort(priority_list)
-    display_refresh(all_priority_lists_sorted)
-    refresh_list()
 
 def main():
-    daily_restart()
-    weekly_restart()
-    monthly_restart()
-    # drop_task_table()
-    # drop_once_table()
-    # drop_school_table()
-    # drop_location_table()
-    # drop_completed_table()
-    # drop_repeating_table()
+    timeout = 600#10min
     create_tables()
-    all_tasks = school_task_parsers()
-    refresh_list()
-    # not_completed_task_list = not_completed_tasks()
-    # priority_list = tasks_with_priorities(not_completed_task_list)
-    # all_priority_lists_sorted = priority_by_date_sort(priority_list)
-    # display_refresh(all_priority_lists_sorted)
-    #clear_screen()
-    #main()
+    restart_all_repeats()
+    #insert_importance("Capture the live USGS GeoJSON feed twice and save both raw responses without overwriting either one.(M03 Curiosity Lab — Earthquakes: The Feed Is Not the Earth (old date: Sep 26 by 12:00am))","2")
+    #insert_task_location("Weekly Study 04 (old date: Sep 26 by 12:00am)", "computer")
+    delete_task("Mirror the CS 324 class repository if needed.(HW 4 - Signals)")
+    while True:
+        display()
+        command = get_input_with_timeout(timeout)
+        if command is None:
+            restart_all_repeats()
+            continue
+        print("command:", command)
+        execute_cmds(command,timeout)
+
+
+
 
 if __name__ == "__main__":
     main()
