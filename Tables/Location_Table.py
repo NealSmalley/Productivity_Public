@@ -1,9 +1,29 @@
-
-
-from turso_http import execute
-from Cmds.Helper_cmds import remove_cmd_from_input
+from Tables.Task_Table import get_all_tasks_names
+from turso_http import execute, fetch_one
+from All_Cmds.Helper_cmds import remove_cmd_from_input
 from Tables.Shared_Table_Functions import insert_two, get_conn
 from turso_http import fetch_all
+
+def input_hide(cmd, hide_cmd, hide_shrt):
+    location = remove_cmd_from_input(cmd, hide_cmd, hide_shrt)
+    location_specific_display_list = []
+    all_tasks_at_location = get_tasks_by_location(location)
+    all_tasks = get_all_tasks_names()
+    for task in all_tasks:
+        if task not in all_tasks_at_location:
+            location_specific_display_list.append(task)
+    print("location specific display list: "+str(location_specific_display_list))
+    return location_specific_display_list
+
+
+
+def get_location_task(name):
+    result = fetch_one(
+        "SELECT * FROM task_locations WHERE name = ?",
+        (name,),
+    )
+
+    return result
 
 def get_missing_location_tasks():
     rows = fetch_all("""
@@ -21,9 +41,8 @@ def get_missing_location_tasks():
 
 
 def get_tasks_by_location(location):
-    print("location:", location)
-
-    return fetch_all(
+    #print("location:", location)
+    tasks = fetch_all(
         """
         SELECT tl.name, tl.location
         FROM task_locations tl
@@ -34,6 +53,9 @@ def get_tasks_by_location(location):
         """,
         (location,),
     )
+    if tasks == []:
+        print(f"no tasks found in location: {location}")
+    return tasks
 
 def get_task_name_and_location(cmd):
     if "\"" in cmd:
@@ -49,17 +71,27 @@ def get_task_name_and_location(cmd):
 def add_location(cmd, add_location_cmd, add_location_shortcut):
     cmd = remove_cmd_from_input(cmd, add_location_cmd, add_location_shortcut)
     task_name, location = get_task_name_and_location(cmd)
-    insert_location(task_name, location)
+    insert_task_location(task_name, location)
 
-def insert_location(name, location):
-    task = [name, location]
+def insert_task_location(name, location):
     script = """
-                INSERT INTO task_locations (
+                INSERT OR IGNORE INTO task_locations (
                     name, location
                 )
                 VALUES (?, ?)
                 """
     insert_two(name, location, script)
+
+def delete_location_task(name):
+    if get_location_task(name):
+        try:
+            execute(
+                "DELETE FROM task_locations WHERE name = ?",
+                (name,),
+            )
+        except Exception:
+            print("Error: didn't delete task_locations:", name)
+
 
 def drop_location_table():
     execute("DROP TABLE IF EXISTS task_locations")
