@@ -53,4 +53,4 @@ def reset_last_week_date():
 
 
 if __name__ == '__main__':
-    table_matching()
+    reset_yesterday_date()
