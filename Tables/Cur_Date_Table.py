@@ -14,6 +14,15 @@ def cur_date_table():
 def get_cur_year():
     return datetime.now().year
 
+def update_cur_date(date):
+    execute(
+        """
+        UPDATE cur_date
+        SET date = ?
+        """,
+        (date,),
+    )
+
 def insert_cur_date(date):
     execute(
         """
