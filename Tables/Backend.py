@@ -1,4 +1,3 @@
-from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 from turso_http import fetch_all
 
@@ -36,17 +35,7 @@ def insert_task_into_tasks(task):
 
 
 
-def get_non_matching_tasks():
-    rows = fetch_all("""
-            SELECT t.*
-            FROM tasks t
-            WHERE NOT EXISTS (
-                SELECT 1
-                FROM completed_tasks ct
-                WHERE LOWER(TRIM(ct.name)) = LOWER(TRIM(t.name))
-            )
-        """)
-    return rows
+
 
 
 
