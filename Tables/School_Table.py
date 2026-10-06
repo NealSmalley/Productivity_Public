@@ -1,4 +1,4 @@
-from turso_http import fetch_one
+from turso_http import fetch_one, fetch_all
 from turso_http import execute
 from Tables.Shared_Table_Functions import get_conn
 
@@ -38,6 +38,20 @@ def insert_school_table(task):
         (name, due, assignment_type, score, class_type),
     )
 
+def update_score(name, score):
+    execute("""
+        UPDATE school_tasks
+        SET score = ?
+        WHERE name = ?
+    """, (score, name))
+
+def update_class_type(name, class_type):
+    execute("""
+            UPDATE school_tasks
+            SET class_type = ?
+            WHERE name = ?
+        """, (class_type, name))
+
 def get_all_school_tasks():
     result = execute(
         "SELECT * FROM school_tasks",
@@ -45,6 +59,12 @@ def get_all_school_tasks():
     )
 
     return result
+
+def get_all_school_task_names():
+    result = fetch_all(
+        "SELECT name FROM school_tasks"
+    )
+    return [row["name"] for row in result]
 
 def find_school_task(name):
     result = fetch_one(
@@ -56,6 +76,18 @@ def find_school_task(name):
 def get_school_task(name):
     return fetch_one(
         "SELECT * FROM school_tasks WHERE name = ?",
+        (name,),
+    )
+
+def get_all_task_scores():
+    tasks = fetch_all(
+        "SELECT name, score FROM school_tasks"
+    )
+    return {task["name"]: task["score"] for task in tasks}
+
+def get_task_score(name):
+    return fetch_one(
+        "SELECT score FROM school_tasks WHERE name = ?",
         (name,),
     )
 
