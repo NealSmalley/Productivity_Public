@@ -1,5 +1,5 @@
 from turso_http import execute
-from Tables.Shared_Table_Functions import get_task, get_conn
+from Tables.Shared_Table_Functions import get_task, get_conn, insert_one
 
 
 def get_rep_task(name):
@@ -29,21 +29,14 @@ def create_repeating_table():
         )
     """)
 
-# def insert_repeating_task(conn, name):
-#     cur = conn.cursor()
-#     try:
-#         cur.execute(
-#             """
-#             INSERT INTO repeating_tasks (
-#                 name
-#             )
-#             VALUES (?)
-#             """, (name,))
-#         conn.commit()
-#         return "success"
-#     except sqlite3.IntegrityError:
-#         print(f"Error: {name} already exists in repeating table")
-#         return "duplicate"
+def insert_repeating(cmd_task_name):
+    script = """
+            INSERT INTO repeating_tasks (
+                name
+            )
+            VALUES (?)
+            """
+    insert_one(cmd_task_name, script)
 
 def delete_repeating_task(name):
     try:
@@ -52,7 +45,7 @@ def delete_repeating_task(name):
             (name.strip(),)
         )
 
-        print("Tasks successfully deleted from repeating table")
+        # print("Tasks successfully deleted from repeating table")
 
     except Exception as error:
         print("Error: task not deleted from repeating table")
