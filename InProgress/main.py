@@ -13,7 +13,7 @@ if __name__ == '__main__':
     # lines_cs312 = line_getter("Examples/cs312/cs312_canvas.txt")
     # lines_phil211 = line_getter("Examples/phil211/phil211_canvas.txt")
     # lines_cs404 = line_getter("Examples/cs404/1_cs404_learningsuite.txt")
-    # lines_cs324 = line_getter("Examples/cs324/1_cs324_learningsuite.txt")
+    # lines_cs324 = line_getter("Examples/cs324/sep3.txt")
     task_weights_hist205 = [("Assignments", 100)]
     task_weights_cs312 = [("Projects", 45), ("Midterm", 30), ("Final", 15), ("Homework Assignments", 10),("Assignments", 0), ("Practice", 0)]
     task_weights_phil211 = [("Lectures", 1), ("In class Assignments", 1), ("Quizzes", 1), ("Assignments", 1)]
