@@ -260,7 +260,8 @@ def main():
     restart_all_repeats()
     #insert_importance("Capture the live USGS GeoJSON feed twice and save both raw responses without overwriting either one.(M03 Curiosity Lab — Earthquakes: The Feed Is Not the Earth (old date: Sep 26 by 12:00am))","2")
     #insert_task_location("Weekly Study 04 (old date: Sep 26 by 12:00am)", "computer")
-    delete_task("Mirror the CS 324 class repository if needed.(HW 4 - Signals)")
+    #delete_task("Minimum Depth of Binary Tree: https://leetcode.com/problems/minimum-depth-of-binary-tree/description/")
+    #practice importing deque
     while True:
         display()
         command = get_input_with_timeout(timeout)
