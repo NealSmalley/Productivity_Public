@@ -1,3 +1,0 @@
-from All_Cmds.Helper_cmds import remove_cmd_from_input
-from Tables.Completed_Classes_Table import insert_completed_classes_table
-
