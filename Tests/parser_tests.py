@@ -1,6 +1,6 @@
-from Parser_learningsuite import line_getter
-from Parser import *
-from Custom_todoist import get_learningsuite_assignment_pg
+from Adapters.School.Parser_learningsuite import line_getter
+from Adapters.School.Parser import *
+from To_do_list.To_do import get_learningsuite_assignment_pg
 
 #all tests
 def test_all():

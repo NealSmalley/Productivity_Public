@@ -1,5 +1,5 @@
-from Parser_canvas import *
-from Parser_learningsuite import line_getter
+from Adapters.School.Parser_canvas import *
+from Adapters.School.Parser_learningsuite import line_getter
 
 #All Tests Created
 

@@ -2,14 +2,10 @@ from datetime import timedelta
 
 import pytest
 
-from All_Cmds.Delete_cmds import delete_task
-from All_Cmds.New_task_cmds import inserting_new_task, input_new_task
-from Datetime_helper import get_now
-from Inputs import new_options
-from Tables.Cur_Date_Table import get_cur_year
-from Tables.Micro_Task_Table import insert_micro_task_table, get_micro_task
-from Tables.Repeating_Table import get_rep_task, insert_repeating
-from Tables.Task_Table import get_task_from_task_table
+from To_do_list.All_Cmds.Delete_cmds import delete_task
+from To_do_list.utils.Datetime_helper import get_now
+from To_do_list.Inputs import new_options
+from To_do_list.db.Tables.Cur_Date_Table import get_cur_year
 from Tests.Input_helper import new_one_param_normal, new_one_param_short, new_two_param_normal, new_two_param_short
 
 

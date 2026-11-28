@@ -2,33 +2,33 @@ import time
 
 import pytest
 
-from All_Cmds.Complete_cmds import complete_individual_task
-from All_Cmds.Delete_cmds import delete_task
-from All_Cmds.New_task_cmds import inserting_new_task
+from To_do_list.All_Cmds.Complete_cmds import complete_individual_task
+from To_do_list.All_Cmds.Delete_cmds import delete_task
+from To_do_list.All_Cmds.New_task_cmds import inserting_new_task
 from zoneinfo import ZoneInfo
 from datetime import datetime, timedelta
 import os
 
-from Custom_todoist import main
-from Datetime_helper import get_yesterday, get_now
+from To_do_list.To_do import main
+from To_do_list.utils.Datetime_helper import get_yesterday, get_now
 from Debug import reset_yesterday_date, reset_last_week_date
-from Restart import weekly_restart, daily_restart, new_day_checker, restart_all_repeats
-from Tables.Completed_Table import insert_completed_task
-from Tables.Cur_Date_Table import show_cur_date, get_cur_year, insert_cur_date, delete_cur_date, update_cur_date
-from Tables.Daily_Table import restart_all_past_daily_tasks, get_daily_task, get_all_daily_tasks
-from Tables.Importance_Table import insert_importance
-from Tables.Last_Week_Date_Table import get_last_week, get_last_week_day_saved, delete_last_week
-from Tables.Monthly_Table import restart_monthly_tasks, get_monthly_task, restart_all_past_monthly_tasks, \
+from To_do_list.Restart import weekly_restart, daily_restart, new_day_checker, restart_all_repeats
+from To_do_list.db.Tables.Completed_Table import insert_completed_task
+from To_do_list.db.Tables.Cur_Date_Table import show_cur_date, get_cur_year, insert_cur_date, delete_cur_date, update_cur_date
+from To_do_list.db.Tables.Daily_Table import restart_all_past_daily_tasks, get_daily_task, get_all_daily_tasks
+from To_do_list.db.Tables.Importance_Table import insert_importance
+from To_do_list.db.Tables.Last_Week_Date_Table import get_last_week, get_last_week_day_saved, delete_last_week
+from To_do_list.db.Tables.Monthly_Table import restart_monthly_tasks, get_monthly_task, restart_all_past_monthly_tasks, \
     get_all_monthly_tasks
-from Tables.School_Table import drop_school_table, insert_school_table
-from Tables.Shared_Table_Functions import get_date, get_last_day_saved, show_table, insert_one, get_conn
-from Tables.Task_Table import get_all_tasks_names, get_weekly_not_completed_task_dates, show_task_table, \
+from To_do_list.db.Tables.School_Table import drop_school_table, insert_school_table
+from To_do_list.db.Tables.Shared_Table_Functions import get_date, get_last_day_saved, show_table, insert_one, get_conn
+from To_do_list.db.Tables.Task_Table import get_all_tasks_names, get_weekly_not_completed_task_dates, show_task_table, \
     get_task_date_from_task_table, get_task_from_task_table
-from Tables.Weekly_Table import restart_weekly_tasks, get_weekly_task, get_all_weekly_tasks, a_week_passed, \
+from To_do_list.db.Tables.Weekly_Table import restart_weekly_tasks, get_weekly_task, get_all_weekly_tasks, a_week_passed, \
     restart_all_past_weekly_tasks
-from Tables.Year_Table import get_all_yearly_tasks, restart_all_past_yearly_tasks
-from turso_http import fetch_one
-from turso_http import fetch_all
+from To_do_list.db.Tables.Year_Table import get_all_yearly_tasks, restart_all_past_yearly_tasks
+from To_do_list.db.turso_http import fetch_one
+from To_do_list.db.turso_http import fetch_all
 
 
 #run this in terminal to run all tests

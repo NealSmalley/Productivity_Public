@@ -1,6 +1,6 @@
-from All_Cmds.Delete_cmds import delete_task
+from To_do_list.All_Cmds.Delete_cmds import delete_task
 from Tests.Input_helper import show_one_param_normal, show_one_param_short
-from Inputs import show_options
+from To_do_list.Inputs import show_options
 
 #python -m pytest -v Tests/test_Show.py
 

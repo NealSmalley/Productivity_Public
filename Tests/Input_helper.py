@@ -1,5 +1,5 @@
-from All_Cmds.Delete_cmds import delete_task
-from Inputs import new_options, complete_options, edit_options, delete_options, show_options
+from To_do_list.All_Cmds.Delete_cmds import delete_task
+from To_do_list.Inputs import new_options, complete_options, edit_options, delete_options, show_options
 
 
 def new_two_param_short(cmd_type, name, second_param, cmd_shrt):

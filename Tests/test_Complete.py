@@ -1,11 +1,11 @@
 import pytest
 
-from All_Cmds.Complete_cmds import complete_individual_task
-from All_Cmds.Delete_cmds import delete_task
-from All_Cmds.New_task_cmds import inserting_new_task
-from Inputs import complete_options
-from Tables.Completed_Table import get_task_from_completed_tasks
-from Tables.Task_Table import get_task_from_task_table
+from To_do_list.All_Cmds.Complete_cmds import complete_individual_task
+from To_do_list.All_Cmds.Delete_cmds import delete_task
+from To_do_list.All_Cmds.New_task_cmds import inserting_new_task
+from To_do_list.Inputs import complete_options
+from To_do_list.db.Tables.Completed_Table import get_task_from_completed_tasks
+from To_do_list.db.Tables.Task_Table import get_task_from_task_table
 from Tests.Input_helper import new_one_param_normal, complete_one_param_normal, complete_one_param_short
 
 

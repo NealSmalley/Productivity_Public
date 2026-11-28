@@ -1,5 +1,5 @@
-from All_Cmds.Delete_cmds import delete_task
-from Inputs import edit_options
+from To_do_list.All_Cmds.Delete_cmds import delete_task
+from To_do_list.Inputs import edit_options
 from Tests.Input_helper import edit_two_param_normal, edit_two_param_normal_short
 
 #python -m pytest -v Tests/test_Edit.py

@@ -1,4 +1,4 @@
-from Parser_learningsuite import *
+from Adapters.School.Parser_learningsuite import *
 #All Tests Created
 
 #all tests

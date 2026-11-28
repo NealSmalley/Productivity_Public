@@ -1,20 +1,7 @@
 import pytest
 
-from All_Cmds.Complete_cmds import complete_individual_task
-from All_Cmds.Delete_cmds import delete_task
-from All_Cmds.New_task_cmds import inserting_new_task
-from Tables.Completed_Table import get_task_from_completed_tasks, delete_completed_task
-from Tables.Daily_Table import get_daily_task, delete_daily_task
-from Tables.Micro_Task_Table import get_micro_task, delete_micro_task, insert_micro_task_table
-from Tables.Monthly_Table import get_monthly_task, delete_monthly_task
-from Tables.Once_Table import get_once_task, delete_once_task
-from Tables.Repeating_Table import get_rep_task, delete_repeating_task
-from Tables.School_Table import insert_school_table, delete_school_task
-from Tables.Shared_Table_Functions import get_conn
-from Tables.Task_Table import get_task_from_task_table, delete_task_from_task_table
-from Tables.Weekly_Table import get_weekly_task, delete_weekly_task
+
 from Tests.Input_helper import delete_one_param_normal
-from turso_http import execute
 
 
 #run this in terminal to run all tests
