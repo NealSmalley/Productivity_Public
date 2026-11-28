@@ -1,0 +1,125 @@
+[33mcommit 36c129c9c240ce61fa15e467f36c5dacac4bdfe9[m[33m ([m[1;36mHEAD -> [m[1;32mmain[m[33m)[m
+Author: NealSmalley <neal.e.smalley@gmail.com>
+Date:   Tue Oct 6 17:52:39 2026 -0600
+
+    removed get_non_matching_tasks method.
+
+[33mcommit 8537d5060f8304e059a534854cdb0bf775ea1119[m
+Author: NealSmalley <neal.e.smalley@gmail.com>
+Date:   Tue Oct 6 17:51:56 2026 -0600
+
+    create method get_all_completed_names, get_yearly_completed_task_dates, delete_yearly_from_completed_tasks.
+
+[33mcommit b8a55dd382c6ca93bb2bff7e47d03770f3572670[m
+Author: NealSmalley <neal.e.smalley@gmail.com>
+Date:   Tue Oct 6 17:45:46 2026 -0600
+
+    created update_cur_date method.
+
+[33mcommit e70c81ae6c6a1197627c6f083511ad9f620bcbfe[m
+Author: NealSmalley <neal.e.smalley@gmail.com>
+Date:   Tue Oct 6 17:42:08 2026 -0600
+
+    added tables to create_tables method.
+
+[33mcommit b48ee80d3d3924690055f6619d19d317f60d4936[m
+Author: NealSmalley <neal.e.smalley@gmail.com>
+Date:   Tue Oct 6 17:40:55 2026 -0600
+
+    created method get_daily_late_dates.
+
+[33mcommit 8562e88e869040ea47961d96ce62dc0707834cce[m
+Author: NealSmalley <neal.e.smalley@gmail.com>
+Date:   Tue Oct 6 17:38:52 2026 -0600
+
+    created methods datetime_to_date, get_someday, get_tomorrow, get_last_week, get_last_month, get_last_year, and added exceptions for date_to_datetime method.
+
+[33mcommit fe8368126fdf7e2b3007e198dd0b23f2bf05374e[m
+Author: NealSmalley <neal.e.smalley@gmail.com>
+Date:   Tue Oct 6 17:36:27 2026 -0600
+
+    change of method call that ran in main
+
+[33mcommit b28f3c5ed7d228c986dbe672ea4d073c8e5ce2ef[m
+Author: NealSmalley <neal.e.smalley@gmail.com>
+Date:   Tue Oct 6 17:35:32 2026 -0600
+
+    add methods get_event_names, is_not_occurrence_and_is_occurrence_task, is_start_time_task, is_before_start_time_and_start_time_task, separate_overlapping_assignments, get_all_not_completed_micro_names, get_not_completed_micro_tasks_by_main, reformat_main_and_micro_tasks, get_all_micro_names, get_not_completed_main_and_micro, and parts of display.
+
+[33mcommit ee4269278277c6ed3b657c26f2f00932bc80f66c[m
+Author: NealSmalley <neal.e.smalley@gmail.com>
+Date:   Tue Oct 6 17:29:55 2026 -0600
+
+    add methods insert_event, and delete_event
+
+[33mcommit 0d33b9c717ed6f5f746f024db76fb736485d1e58[m
+Author: NealSmalley <neal.e.smalley@gmail.com>
+Date:   Tue Oct 6 17:27:52 2026 -0600
+
+    Ignore barcode images
+
+[33mcommit 685db2a544c4a08f33fdbff2a8f63973502a14c2[m
+Author: NealSmalley <neal.e.smalley@gmail.com>
+Date:   Tue Oct 6 17:12:49 2026 -0600
+
+    removal of food_simplifier code.
+
+[33mcommit 76d8d163ae0a3f26a5848327c875fcb3af5fe847[m
+Author: NealSmalley <neal.e.smalley@gmail.com>
+Date:   Tue Oct 6 17:12:16 2026 -0600
+
+    creation of food simplifier table.
+
+[33mcommit 2b69b7e8c492a9ee4abae2012a9789f65a195a61[m
+Author: NealSmalley <neal.e.smalley@gmail.com>
+Date:   Tue Oct 6 17:11:09 2026 -0600
+
+    creation of methods get_food, get_all_food, drop_food_table
+
+[33mcommit 0c155c68f914bbf6aa3b7beea13a6dd2051fee41[m
+Author: NealSmalley <neal.e.smalley@gmail.com>
+Date:   Tue Oct 6 17:07:46 2026 -0600
+
+    creation of Heic to Jpg code
+
+[33mcommit debef74aed0d167a356073648205ba94db7fc500[m
+Author: NealSmalley <neal.e.smalley@gmail.com>
+Date:   Tue Oct 6 16:42:57 2026 -0600
+
+    creation of help file.
+
+[33mcommit 66c3eb4377b2cfa3017e0a297edb080d078bc5e0[m
+Author: NealSmalley <neal.e.smalley@gmail.com>
+Date:   Tue Oct 6 16:42:27 2026 -0600
+
+    relocating Helper_cmds file.
+
+[33mcommit 68dab1ea852a3f16da614ff4f83fb0deb440fb6a[m
+Author: NealSmalley <neal.e.smalley@gmail.com>
+Date:   Tue Oct 6 16:36:09 2026 -0600
+
+    removing ignore file.
+
+[33mcommit 0f078f33051787e735af54fbce4d39d627745b6e[m
+Author: NealSmalley <neal.e.smalley@gmail.com>
+Date:   Tue Oct 6 16:34:15 2026 -0600
+
+    txt file that contains micro tasks for Image Editor.
+
+[33mcommit 55e4633b8838ba2bde03f06933cc6807709fd37d[m
+Author: NealSmalley <neal.e.smalley@gmail.com>
+Date:   Tue Oct 6 16:32:28 2026 -0600
+
+    barcode jpeg photos
+
+[33mcommit 0639eeff138df71740625be96e570227047568c5[m
+Author: NealSmalley <neal.e.smalley@gmail.com>
+Date:   Tue Oct 6 16:31:47 2026 -0600
+
+    barcode heic photos
+
+[33mcommit 878e73a19ff1db287cf889d86463b5273bff1b39[m
+Author: NealSmalley <neal.e.smalley@gmail.com>
+Date:   Tue Oct 6 16:30:49 2026 -0600
+
+    relocation of Importance_cmds file.
