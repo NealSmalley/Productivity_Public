@@ -7,7 +7,7 @@ from To_do_list.db.turso_http import fetch_all
 from To_do_list.utils.Datetime_helper import is_str_datetime, get_now, date_to_datetime
 from To_do_list.db.Tables.Completed_Table import is_completed_task, get_task_from_completed_tasks, get_all_completed_names
 from To_do_list.db.Tables.Daily_Table import get_all_daily_tasks
-from To_do_list.db.Tables.Event_Table import get_all_events
+from To_do_list.db.Tables.Event_Table import get_all_events, get_time_before
 from To_do_list.db.Tables.Micro_Task_Table import get_all_micro_and_main_task_names
 from To_do_list.db.Tables.Ordinal_Occurrence_Table import get_all_ordinal_occurrences, ordinal_occurrence, get_ordinal_occurrence
 from To_do_list.db.Tables.School_Table import get_school_task, get_task_score, get_all_school_tasks, get_all_task_scores, \
@@ -111,16 +111,21 @@ def occurrence_day(ordinal_occurrence):
             return day
     raise Exception("day of the ordinal occurrence was not found.")
 
-def thirty_min_away(event_date_str):
+def event_approaching(event_date_str, name):
     event_date = datetime.fromisoformat(event_date_str)
     now = get_now()
-    if now >= event_date - timedelta(minutes=30):
+    time_before = get_time_before(name)
+    if not time_before:
+        time_before = 24
+    else:
+        time_before = int(time_before)
+    if now >= event_date - timedelta(hours=time_before):
         return True
     else:
         return False
 
 
-def thirty_min_away_events(events):
+def approaching_events(events):
     display_events = []
     completed_names = get_all_completed_names()
     task_names = get_all_tasks_names()
@@ -131,7 +136,7 @@ def thirty_min_away_events(events):
             continue
         elif event_name in task_names:
             task_due = task_names_and_dates[event_name]
-            if thirty_min_away(task_due):
+            if event_approaching(task_due, event_name):
                 display_events.append(event_name)
     return display_events
 
@@ -380,13 +385,13 @@ def display():
     all_events = get_all_events()
     event_names = get_event_names(all_events)
 
-    approaching_events = thirty_min_away_events(all_events)
+    all_approaching_events = approaching_events(all_events)
 
     for task in combo_list:
         priority = task[0]
         name = task[1]
 
-        if name in event_names and name not in approaching_events:
+        if name in event_names and name not in all_approaching_events:
             continue
 
         if is_before_start_time_and_start_time_task(name, all_start_time_tasks, all_daily_tasks):
