@@ -84,6 +84,12 @@ def insert_two(name, other, script):
     except Exception as e:
         raise Exception(f"Error: {e} and task: {name}")
 
+def insert_multi(script, parameters):
+    try:
+        execute(script, parameters)
+    except Exception as e:
+        raise Exception(f"Error: {e} and parameters: {parameters}")
+
 #micro insert has four parameters
 #school insert has six parameters
 
