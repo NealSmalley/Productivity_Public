@@ -74,7 +74,7 @@ def input_show_table_cmd():
     print_indented_list(show_options, "show ", "")
 
 
-def input_show(tb):
+def input_show(tbs):
     tables = {
         "task_table": "tasks",
         "micro_table": "micro_tasks",
@@ -106,9 +106,13 @@ def input_show(tb):
         "last_scripture_table": "last_scripture_table",
         # "start_time_table",
     }
-    for input,table_name in tables:
-        if input == tb:
-            show_table(table_name)
+    for tb in tbs:
+        for input,table_name in tables.items():
+            print(f"input: {input}, tb: {tb}")
+            if input == tb:
+                print("running show_table")
+                show_table(table_name)
+                return
     raise Exception(f"Invalid Table: {tb}")
 
 def input_short_cmd():
