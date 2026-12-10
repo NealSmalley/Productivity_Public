@@ -1,3 +1,4 @@
+from Rewards.happy_face_reward import random_reward
 from To_do_extra.bom_daily_tasks import update_daily_scripture_task
 
 from .Complete_cmds import cmd_completed_classes, cmd_done_task, cmd_multi_complete_task
@@ -5,14 +6,14 @@ from .Delete_cmds import cmd_multi_delete_task
 from .Edit_task_cmds import before,edit_date, edit_repeating, rename_task
 from .Help_cmds import get_help_cmd_list
 from ..utils.Helper_display import print_indented_list
-from .New_task_cmds import get_main_task_detail, new_micro_task_inserts, new_task_inserts
+from .New_task_cmds import cmd_multi_new_micro_task, get_main_task_detail, new_micro_task_inserts, new_task_inserts
 from .Show_cmds import input_show, input_show_table_cmd, show_location, show_missing_ingredients
 from .Undo_cmds import undo_complete_task
 from ..utils.Datetime_helper import date_to_datetime
 from ..Help import input_descriptions_cmd, input_complete_cmds, input_delete_cmds, input_new_cmds, \
     input_edit_cmds, input_display_cmds, input_information_cmds, input_other_cmds, input_all_cmds
 from ..db.Tables.Cur_Date_Table import get_cur_year
-from ..db.Tables.Event_Table import insert_event
+from ..db.Tables.Event_Table import edit_event_time_before, insert_event
 from ..db.Tables.Food_Simplifier_Table import insert_simple_food
 from ..db.Tables.Food_Table import insert_food
 from ..db.Tables.Importance_Table import edit_importance_task, get_important_task
@@ -53,7 +54,8 @@ class Execute_Complete(Execute):
             "completed class": lambda: cmd_completed_classes(cmd["names"]),
             "done": lambda: cmd_done_task()
         }
-    # def after_cmd(self):
+    def after_cmd(self):
+        random_reward()
     #     update_daily_scripture_task()
         
 class Execute_New(Execute):
@@ -67,14 +69,14 @@ class Execute_New(Execute):
                         cmd["importance"], 
                         cmd["location"]
                         ),
-            "micro": lambda: new_micro_task_inserts(
+            "micro": lambda: cmd_multi_new_micro_task(
                         cmd["rep"], 
-                        cmd["name"], 
+                        cmd["names"], 
                         cmd["date"], 
                         cmd["yr"], 
-                        get_main_task_detail(get_important_task, cmd["main_name"], "importance"), 
-                        get_main_task_detail(get_location_task, cmd["main_name"], "location"), 
-                        cmd["main_name"]
+                        get_main_task_detail(get_important_task, cmd["name"], "importance"), 
+                        get_main_task_detail(get_location_task, cmd["name"], "location"), 
+                        cmd["name"]
                     ),
             "school": lambda: insert_school_table(
                         [
@@ -88,7 +90,7 @@ class Execute_New(Execute):
                     ),
             "food": lambda: insert_food(cmd["name"], "Dec 31 by 11:59pm", "9999"),
             "note": lambda: insert_note(cmd["name"], cmd["note"]),
-            "event": lambda: insert_event(cmd["name"], get_task_date_from_task_table(cmd["name"])),
+            "event": lambda: insert_event(cmd["name"], get_task_date_from_task_table(cmd["name"]), cmd["names"][0]),
             "simple food": lambda: insert_simple_food(cmd["name"]),
             "recipe": lambda: insert_recipe(cmd["name"], cmd["ingredients"])
         }
@@ -106,22 +108,23 @@ class Execute_Edit(Execute):
     def get_cmd_types_and_functions(self, cmd):
         return {
         "rename": lambda: rename_task(cmd["name"], cmd["new_name"]),
-        "date": lambda: edit_date(cmd["name"], cmd["date"], cmd["yr"]),
+        "date": lambda: edit_date(cmd["names"], cmd["date"], cmd["yr"]),
         "importance": lambda: edit_importance_task(cmd["name"], cmd["importance"]),
         "repeating": lambda:  edit_repeating(cmd["name"], cmd["repeating"]),
-        "before": lambda: before(cmd)
+        "before": lambda: before(cmd),
+        "before_time": lambda: edit_event_time_before(cmd["names"], cmd["before_time"])
     }
 
 class Execute_Delete(Execute):
     def get_cmd_types_and_functions(self, cmd):
         return {
-        "delete": cmd_multi_delete_task(cmd["names"])
+        "delete": lambda:cmd_multi_delete_task(cmd["names"])
     }
         
 class Execute_Undo(Execute):
     def get_cmd_types_and_functions(self, cmd):
         return {
-        "undo complete": lambda: undo_complete_task(cmd["names"])
+        "complete": lambda: undo_complete_task(cmd["names"])
     }
 
 class Execute_Help(Execute):            
@@ -171,7 +174,7 @@ class Execute_Cmds(Execute):
         "rename": lambda: Execute_Edit().run(cmd, "cmd_type"),
         "delete": lambda: Execute_Delete().run(cmd, "cmd_type"),
         "show": lambda: Execute_Show().run(cmd, "cmd_type"),
-        "undo": lambda: Execute_Undo().run(cmd, "cmd_type"),
+        "undo": lambda: Execute_Undo().run(cmd, "cmd_type_child"),
         "help": lambda: Execute_Help().run(cmd, "cmd_type"),
         "update": lambda: Execute_Update().run(cmd, "cmd_type"),
     }
