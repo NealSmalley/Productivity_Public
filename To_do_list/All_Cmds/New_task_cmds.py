@@ -1,10 +1,17 @@
+import cmd
+
 from To_do_list.utils.Datetime_helper import date_to_datetime
 from To_do_list.db.Tables.Cur_Date_Table import get_cur_year
-from To_do_list.db.Tables.Importance_Table import insert_importance
-from To_do_list.db.Tables.Location_Table import insert_task_location
+from To_do_list.db.Tables.Importance_Table import get_important_task, insert_importance
+from To_do_list.db.Tables.Location_Table import get_location_task, insert_task_location
 from To_do_list.db.Tables.Micro_Task_Table import insert_micro_task_table
 from To_do_list.db.Tables.Ordinal_Occurrence_Table import insert_ordinal_occurrence_task
 from To_do_list.db.Tables.Shared_Table_Functions import insert_one, insert_two
+
+
+def cmd_multi_new_micro_task(rep, names, date, yr, importance, location, main_name):
+    for name in names: 
+        new_micro_task_inserts(rep, name, date, yr, importance, location, main_name)
 
 def new_task_inserts(rep, name, date, yr, importance, location):
     inserting_new_task(rep, name, date, yr)
