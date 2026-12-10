@@ -226,6 +226,16 @@ def edit_task_name(task_name, new_task_name):
         (new_task_name, task_name),
     )
 
+def edit_task_due(task_name, new_date):
+    execute(
+        """
+        UPDATE tasks
+        SET due = ?
+        WHERE name = ?
+        """,
+        (new_date, task_name),
+    )
+
 def show_task_table():
     show_table("tasks")
 
