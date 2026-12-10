@@ -14,7 +14,7 @@ class Options(ABC):
         cmd_type = self.find_cmd_type(cmd, commands_templates, normal_and_shrt)
         cmd_multi_params = self.remove_cmd_type(cmd_type, cmd, normal_and_shrt)
         all_params = self.multi_param(cmd_type, cmd_multi_params.strip())
-        init_dict_params = self.get_init_dict_params(cmd_type, all_params)
+        init_dict_params = self.get_init_dict_params(cmd_type, all_params, commands_templates)
         dict_params = self.create_dict_params(all_params, commands_templates, init_dict_params)
         return dict_params
     
@@ -57,25 +57,35 @@ class Options(ABC):
         cmd_type = all_params[0]
         print(f"dict_params: {dict_params}")
         template = commands_template[cmd_type+":"]
-        other_params = all_params[2:]
+        other_params = all_params[len(dict_params["names"])+1:]
         print(f"other_params: {other_params}")
         print(f"template: {template}")
-        for i,attribute in enumerate(template):
-            if i < len(other_params) and other_params[i] is not None:
-                dict_params[attribute] = other_params[i]
-            else:
-                dict_params[attribute] = None
-        print(f"dict_params1: {dict_params}")
+        if template:
+            for i,attribute in enumerate(template):
+                if i < len(other_params) and other_params[i] is not None:
+                    dict_params[attribute] = other_params[i]
+                else:
+                    dict_params[attribute] = None
+                print(f"dict_params1: {dict_params}")
+                dict_params = self.rep_translator(dict_params, attribute)
+                dict_params = self.date_yr_translator(dict_params)
+        return dict_params
+
+    def rep_translator(self, dict_params, attribute):
         if "rep" in dict_params:
             print(f"dict_params['rep'] {dict_params["rep"]}")
             std = cmd_repetition(dict_params["rep"])
             dict_params[attribute] = std
+        return dict_params
+            
+    def date_yr_translator(self, dict_params):
         if "date" and "yr" in dict_params:
-            date, yr = cmd_date_yr(dict_params["date"], dict_params["yr"], dict_params["name"])
+            date, yr = cmd_date_yr(dict_params["date"], dict_params["yr"], dict_params["names"])
             dict_params["date"] = date
             dict_params["yr"] = yr
         return dict_params
-    def get_init_dict_params(self, cmd_type, all_params):
+    
+    def get_init_dict_params(self, cmd_type, all_params, commands_templates):
         init_dict_params = {"cmd_type" : cmd_type, "names": all_params[1:]}
         return init_dict_params
 
@@ -100,7 +110,8 @@ class New_Options(Options):
     def get_commands_templates(self):
             commands_templates = {
                     "new school:": ["due", "assignment_type", "score", "weight", "class_type"],
-                    "new micro:": ["main_name", "date", "yr", "rep"],
+                    #name is main_name in this case
+                    "new micro:": ["name", "date", "yr", "rep"],
                     "new:": ["date", "yr", "importance", "location", "rep"],
                     "new start time:": ["date", "yr"],
                     "new note:": ["note"],
@@ -131,12 +142,15 @@ class New_Options(Options):
             "new ordinal occurrence:": "noc",
         }
         return new_cmd_std_shrt
-    def get_init_dict_params(self, cmd_type, all_params):
+    def get_init_dict_params(self, cmd_type, all_params, commands_templates):
         if cmd_type != "new":
             cmd_type_child = cmd_type.replace("new", "").strip()
         else:
             cmd_type_child = "new"
-        return {"cmd_type" : "new", "cmd_type_child" : cmd_type_child, "name": all_params[1]}
+        len_other_params = len(commands_templates[cmd_type+":"])
+        print(f"len_other_params: {len_other_params}")
+        print(f"names: {all_params[1:-len_other_params]}")
+        return {"cmd_type" : "new", "cmd_type_child" : cmd_type_child, "names": all_params[1:-len_other_params]}
 
 class Edit_Options(Options):
     def get_commands_templates(self):
@@ -144,7 +158,9 @@ class Edit_Options(Options):
                 "rename:": ["new_name"], 
                 "edit date:": ["date", "yr"], 
                 "edit importance:": ["new_importance"], 
-                "edit repeating:" : ["rep"]
+                "edit repeating:" : ["rep"],
+                "edit location:" : ["location"],
+                "edit before_time:" : ["before_time"],
             }
         return commands_template
     def get_cmd_and_shortcuts(self):
@@ -153,12 +169,14 @@ class Edit_Options(Options):
             "edit date:": "ed ",
             "edit repeating:": "er ",
             "edit importance:": "ei ",
-            "edit date location:": "edl ",
+            "edit location:": "el ",
+            "edit before_time:": "ebt "
         }
         return edit_cmd_std_shrt
-    def get_init_dict_params(self, cmd_type, all_params):
+    def get_init_dict_params(self, cmd_type, all_params, commands_templates):
         cmd_type_child = cmd_type.replace("edit ", "")
-        return {"cmd_type" : "edit", "cmd_type_child": cmd_type_child, "name": all_params[1], "new_name": all_params[2]}
+        len_other_params = len(commands_templates[cmd_type+":"])
+        return {"cmd_type" : "edit", "cmd_type_child": cmd_type_child, "names": all_params[1:-len_other_params]}
 
 class Delete_Options(Options):
     def get_commands_templates(self):
@@ -205,6 +223,12 @@ class Undo_Options(Options):
             "undo complete:": "uc ",
         }
         return undo_cmd_std_shrt
+    def get_init_dict_params(self, cmd_type, all_params):
+            if cmd_type != "undo":
+                cmd_type_child = cmd_type.replace("undo", "").strip()
+            else:
+                cmd_type_child = "undo"
+            return {"cmd_type" : "undo", "cmd_type_child" : cmd_type_child, "names": all_params[1:]}
 
 class Help_Options(Options):
     def get_commands_templates(self):
