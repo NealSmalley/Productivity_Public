@@ -66,16 +66,17 @@ def input_edit_date(cmd, edit_cmd, edit_date_shortcut):
     datetime_str_date = input_date_to_datetime_str(new_date)
     edit_date(task_name, datetime_str_date)
 
-def edit_date(task_name, date, yr):
+def edit_date(names, date, yr):
     script = "SELECT * FROM tasks WHERE name = ?"
-    received_task = get_task(task_name, script)
-    if received_task:
-        dt = date_to_datetime(date, yr)
-        edit_task_date(task_name, dt)
-        edit_event_date(task_name, dt)
-        edit_micro_task_date(task_name, dt)
-    else:
-        print("Task not found: "+str(task_name))
+    for name in names:
+        received_task = get_task(name, script)
+        if received_task:
+            dt = date_to_datetime(date, yr)
+            edit_task_date(name, dt)
+            edit_event_date(name, dt)
+            edit_micro_task_date(name, dt)
+        else:
+            print("Task not found: "+str(name))
 
 
 def input_waiting_for(cmd, wait_cmd, wait_shortcut):
