@@ -27,6 +27,10 @@ def get_all_completed_names():
     rows = fetch_all("SELECT name FROM completed_tasks")
     return [row["name"] for row in rows]
 
+def get_all_completed_names_and_dates():
+    rows = fetch_all("SELECT name, due FROM completed_tasks")
+    return {row["name"]: row["due"] for row in rows}
+
 def get_daily_completed_task_dates():
     try:
         return fetch_all("""
