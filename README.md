@@ -6,7 +6,7 @@
 ## Why is this project interesting?
 - The video mentions this concept, but I will expand on it here. There is a conflict of interest at times with modern apps. Modern apps want to make money off of you by keeping you on the app. This can be done by adding lots of visual features, options, colors, views, etc. Additionally, they will place ads on the app to gain money. The downside is that these things distract you and can keep you from the task at hand. This is a simple, free, customizable alternative.
 - There are additional working and under-construction features and commands not mentioned in the video.
-Video:
+## Video:
 - https://github.com/user-attachments/assets/cd5f36f2-f9e4-4559-be1a-f493bd9769ef
 
 LinkedIn profile:
